@@ -1,6 +1,6 @@
 // Model Context Protocol (MCP) stdio server for Bahay ni Kuya
-// Allows AI coding harnesses (Codex, OpenCode, Hermes, etc.) to query housemates,
-// assign tasks, check task status, and cancel tasks via standard MCP tools.
+// Lets MCP clients query housemates, assign tasks, check task status, and cancel tasks.
+// OpenCode-only: `harness` is a literal, not a menu.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -54,25 +54,39 @@ export function createMcpServer(): McpServer {
         });
         const tasksData = tasksRes.ok ? await tasksRes.json() : [];
 
-        const installed = (stateData as any)?.installed ?? {};
-        const sessions = (stateData as any)?.sessions ?? {};
+        const harnesses = ((stateData as any)?.harnesses ?? []) as Array<{
+          name: string;
+          installed: boolean;
+          running: boolean;
+          procs: number;
+        }>;
+        const sessions = ((stateData as any)?.sessions ?? []) as Array<any>;
 
-        const housemateLines = Object.entries(installed).map(([harness, isInst]) => {
-          const session = (sessions as Record<string, any>)[harness];
-          const state = session?.state ?? "not_running";
-          const room = session?.room ?? (state === "working" ? "office" : "bedroom");
-          const tool = session?.tool ? ` (tool: ${session.tool})` : "";
-          const installedStr = isInst ? "installed" : "not installed";
-          return `- **${harness}**: ${installedStr} | state: ${state} | room: ${room}${tool}`;
+        const harnessLines = harnesses.map((h) => {
+          const state = h.running ? "running" : "not running";
+          return `- **${h.name}**: ${h.installed ? "installed" : "not installed"} | ${state} | procs: ${h.procs}`;
         });
+
+        const housemateLines = sessions
+          .filter((s) => s.housemateKey || s.harness === "opencode")
+          .slice(0, 8)
+          .map((s) => {
+            const who = s.housemateKey ?? s.sessionId;
+            const title = s.title ? ` (${s.title})` : "";
+            const tool = s.tool ? ` | tool: ${s.tool}` : "";
+            return `- **${who}**: ${s.state}${title}${tool}`;
+          });
 
         const activeTasks = (tasksData as any[])
           .slice(0, 5)
-          .map((t) => `- [${t.status.toUpperCase()}] ${t.id} (${t.harness}): "${t.prompt.slice(0, 60)}"`);
+          .map((t) => `- [${t.status.toUpperCase()}] ${t.id}: "${t.prompt.slice(0, 60)}"`);
 
         const output = [
           "### 🏠 Bahay ni Kuya Housemates",
-          ...housemateLines,
+          ...harnessLines,
+          "",
+          "### 🛏️ Sessions",
+          housemateLines.length > 0 ? housemateLines.join("\n") : "No active sessions.",
           "",
           "### 📋 Recent Tasks",
           activeTasks.length > 0 ? activeTasks.join("\n") : "No active or recent tasks.",
@@ -95,7 +109,7 @@ export function createMcpServer(): McpServer {
     "kuya_assign_task",
     "Assign a coding or research task to a housemate in Bahay ni Kuya. Kuya calls the housemate to the Office, where it works in an isolated worktree.",
     {
-      harness: z.enum(["opencode", "codex", "pi", "omp", "hermes"]).describe("Target housemate to perform the task"),
+      harness: z.literal("opencode").describe("Target harness (OpenCode only)"),
       task: z.string().min(1).describe("The instructions, prompt, or task to perform"),
       cwd: z.string().optional().describe("Working directory root. Defaults to current directory"),
       caller_harness: z.string().optional().describe("Calling harness delegating this task (used for delegation loop prevention)"),

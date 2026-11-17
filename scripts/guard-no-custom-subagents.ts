@@ -19,7 +19,7 @@ const SPAWN_ALLOWED: Record<string, true> = {
   "src/housemates.ts": true,
   "src/procutil.ts": true,
 };
-const HARNESS_BINS = ["opencode", "codex", "pi", "omp", "hermes"];
+const HARNESS_BINS = ["opencode"];
 
 export interface GuardViolation {
   file: string;

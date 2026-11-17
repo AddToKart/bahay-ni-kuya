@@ -10,7 +10,7 @@ All visual assets, procedural sprite sheets, tilemaps, and audio interfaces used
 | :----------------------------- | :------------------------------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Oddboro Sprite Library**     | New Altitude, Inc. (`github.com/New-Altitude/Oddboro`)                            | **Apache-2.0**            | Curated 16x16 tile and prop sprites from Oddboro: office desks, chairs, computers, plants, lamps, bookshelves, whiteboards, outdoor trees, grass, streetlamps, wall faces and bitmasked caps. See `assets/third-party/oddboro/`. |
 | **Original House Pixel Art**   | Original Pixel Art (`assets/house/`)                                             | **CC0 1.0 Universal**     | Hand-crafted 16x16 / 32x32 / 48x32 pixel sprites: bunk beds, confession chair, spotlight, pool table, arcade cabinet, kitchen stove, treadmill, weights rack, sectional couch, TV media unit, checkered floor, emotes, house sign. |
-| **Character Sprites**          | Oddboro Base + Original Harness Motifs (`assets/house/`, `public/anim.ts`)       | **Apache-2.0 / CC0**      | Chibi pixel art characters with harness motifs (Beaver, Octopus, Hamster, Raccoon, Owl), 4 directions, walk cycles, typing, sitting, sleeping, and chore animations.                                                                 |
+| **Character Sprites**          | Oddboro Base + OpenCode Housemate Motif (`assets/house/`, `public/anim.ts`)     | **Apache-2.0 / CC0**      | Chibi OpenCode housemate (beaver motif) plus palette variants for multiple instances, 4 directions, walk cycles, typing, sitting, sleeping, and chore animations.                                                                    |
 | **Tilemap & Furniture Layout** | Tiled Map (`public/map/house.json`, `scripts/generate-map.ts`)                  | **CC0 1.0 Universal**     | 42x27 orthogonal Tiled map layout covering 8 distinct rooms + connecting checkered hallway + outdoor perimeter.                                                                                                                      |
 | **Icons & Emotes**             | Original Pixel Art (`assets/house/emotes.px`, `public/anim.ts`)                  | **CC0 1.0 Universal**     | Emote speech bubbles: thumbs up, facepalm, question, exclamation, sweat drop, heart; Tool indicators for CLI harnesses.                                                                                                               |
 | **Audio / Speech**             | Browser Web Speech API (`SpeechSynthesisUtterance`)                              | **System / Native**       | Client-side text-to-speech synthesis without external audio files or trademarked assets. Zero Oddboro audio tracks used.                                                                                                             |
@@ -22,23 +22,12 @@ All visual assets, procedural sprite sheets, tilemaps, and audio interfaces used
 
 All character sprites are compiled into the texture atlas (`public/atlas/atlas.png`) and rendered via PixiJS with nearest-neighbor integer scaling, guaranteeing crisp pixel aesthetics without blur or distortion.
 
-### Human Chibi Characters & Harness Motifs:
+### Human Chibi Character & Instance Variants:
 
 1. **OpenCode (`opencode`)**:
    - **Motif**: Canadian Beaver amber-gold hair (`#e67e22`), fair skin, emerald green button-down shirt (`#27ae60`), khaki slacks, brown oxford shoes.
    - **Traits**: Side-swept bangs, typing at dual monitors in the open office.
-2. **Codex CLI (`codex`)**:
-   - **Motif**: Deep-sea Octopus violet anime hair (`#7d44aa`), porcelain skin, dark purple hoodie/sweater (`#4834d4`), charcoal jeans, white sneakers.
-   - **Traits**: Wavy fringe, expressive dark eyes, fluid typing rhythm.
-3. **Pi (`pi`)**:
-   - **Motif**: Golden Hamster peach skin, messy black/dark-brown anime spikes (`#2c3e50`), vibrant red hoodie (`#e74c3c`), blue denim jeans, white sneakers.
-   - **Traits**: Playful spikes, energetic movements around game room and kitchen.
-4. **OMP (`omp`)**:
-   - **Motif**: Mischievous Raccoon charcoal spiky hair (`#34495e`), warm tan skin, charcoal biker jacket with cyan inner shirt (`#2c3e50` / `#00cec9`), black slim pants, skater shoes.
-   - **Traits**: Cool stance, stylish dark jacket.
-5. **Hermes Agent (`hermes`)**:
-   - **Motif**: Scholarly Barn Owl silver/white parted hair (`#dfe6e9`), fair skin, slate gray sweater vest over white collared shirt (`#636e72` / `#f5f6fa`), navy slacks, mahogany shoes, silver spectacles.
-   - **Traits**: Round silver glasses, distinguished demeanor, routes to library reading nook.
+   - **Instance variants**: `striped`, `white-tee`, `black-dress`, `variant-4`, `marshall`, `ada`, `theo`, `juno` give every concurrent housemate a distinct palette while keeping the same OpenCode species.
 
 ### Animations:
 

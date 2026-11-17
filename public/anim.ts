@@ -40,10 +40,6 @@ export const EMOTE_GLYPHS: Record<string, string> = {
 
 export const HARNESS_SPECIES: Record<string, string> = {
   opencode: "🦫", // Beaver theme (Green button-down / amber hair)
-  codex: "🐙",    // Octopus theme (Purple hoodie / violet hair)
-  pi: "🐹",       // Hamster theme (Red hoodie / dark hair)
-  omp: "🦝",      // Raccoon theme (Charcoal jacket / cyan shirt)
-  hermes: "🦉",   // Owl theme (Silver hair / scholar vest)
 };
 
 export interface AnimatedSpriteState {

@@ -1,4 +1,4 @@
-import { HARNESSES, type Harness } from "./types";
+import type { Harness } from "./types";
 import { log } from "./log";
 
 export interface ProcInfo {
@@ -18,10 +18,6 @@ const PS_SCRIPT = [
 
 const BIN: Record<Harness, string> = {
   opencode: "opencode",
-  codex: "codex",
-  pi: "pi",
-  omp: "omp",
-  hermes: "hermes",
 };
 
 const word = (needle: string) => new RegExp(`(^|[\\\\/"'\\s])${needle}(\\.cmd|\\.exe)?(["'\\s]|$)`, "i");
@@ -31,29 +27,12 @@ const MATCHERS: Record<Harness, (p: ProcInfo) => boolean> = {
     p.name.toLowerCase() === "opencode.exe" ||
     word("opencode").test(p.cmd) ||
     /[\\/]opencode[\\/]bin[\\/]opencode/i.test(p.cmd),
-  codex: (p) =>
-    p.name.toLowerCase() === "codex.exe" ||
-    word("codex").test(p.name + " " + p.cmd) ||
-    /[\\/]codex[\\/]bin[\\/]codex/i.test(p.cmd),
-  pi: (p) =>
-    p.name.toLowerCase() === "pi.exe" ||
-    /pi-coding-agent/i.test(p.cmd) ||
-    word("pi").test(p.cmd),
-  omp: (p) =>
-    p.name.toLowerCase() === "omp.exe" ||
-    /oh-my-pi/i.test(p.cmd) ||
-    word("omp").test(p.cmd),
-  hermes: (p) =>
-    /hermes/i.test(p.name) ||
-    word("hermes").test(p.cmd + " " + p.name) ||
-    /AppData[\\/]Local[\\/]hermes/i.test(p.cmd),
 };
 
 export function matchHarness(p: ProcInfo): Harness | null {
   if (p.pid === process.pid) return null;
   if (p.cmd.includes("bahay-ni-kuya-fixture")) return null;
-  for (const harness of HARNESSES) if (MATCHERS[harness](p)) return harness;
-  return null;
+  return MATCHERS.opencode(p) ? "opencode" : null;
 }
 
 let bgProc: ReturnType<typeof Bun.spawn> | null = null;
@@ -61,7 +40,7 @@ let latestProcs: ProcInfo[] | null = null;
 let firstScanPromise: Promise<ProcInfo[] | null> | null = null;
 let firstScanResolve: ((procs: ProcInfo[] | null) => void) | null = null;
 
-function startBackgroundScanner(): void {
+export function startScanner(): void {
   const SCRIPT = [
     "$ProgressPreference='SilentlyContinue'",
     "[Console]::OutputEncoding=[Text.Encoding]::UTF8",
@@ -145,7 +124,7 @@ function startBackgroundScanner(): void {
         log("scan: stream reader error", String(err));
       } finally {
         bgProc = null;
-        setTimeout(startBackgroundScanner, 2000);
+        setTimeout(startScanner, 2000);
       }
     })();
   } catch (err) {
@@ -153,9 +132,6 @@ function startBackgroundScanner(): void {
     bgProc = null;
   }
 }
-
-// Start persistent background process scanner immediately
-startBackgroundScanner();
 
 /** Full process table from the long-lived process scanner. Never treats a failure as 0 processes. */
 export async function scanProcesses(): Promise<ProcInfo[] | null> {
@@ -176,24 +152,19 @@ export async function scanProcesses(): Promise<ProcInfo[] | null> {
 }
 
 export async function checkInstalled(): Promise<Record<Harness, boolean>> {
-  const pairs = await Promise.all(
-    HARNESSES.map(async (harness) => {
+  try {
+    const proc = Bun.spawn(["where.exe", BIN.opencode], { stdout: "pipe", stderr: "pipe" });
+    const timer = setTimeout(() => {
       try {
-        const proc = Bun.spawn(["where.exe", BIN[harness]], { stdout: "pipe", stderr: "pipe" });
-        const timer = setTimeout(() => {
-          try {
-            proc.kill();
-          } catch {
-            /* already gone */
-          }
-        }, 5_000);
-        const code = await proc.exited;
-        clearTimeout(timer);
-        return [harness, code === 0] as const;
+        proc.kill();
       } catch {
-        return [harness, false] as const;
+        /* already gone */
       }
-    }),
-  );
-  return Object.fromEntries(pairs) as Record<Harness, boolean>;
+    }, 5_000);
+    const code = await proc.exited;
+    clearTimeout(timer);
+    return { opencode: code === 0 };
+  } catch {
+    return { opencode: false };
+  }
 }

@@ -253,7 +253,7 @@ function reconcile(snap: Snapshot, now: number): number {
     } else if (isArriving || isEvicting) {
       room = "hallway";
     } else if (isWorking || isStandby) {
-      room = s.harness === "hermes" ? "living" : "office";
+      room = "office";
     }
 
     desired.set(key, {
@@ -315,14 +315,7 @@ function reconcile(snap: Snapshot, now: number): number {
       poi = lifeManager.getPOI("confession_chair") || null;
       if (poi) lifeManager.reservePOI(d.key, poi.id);
     } else if (d.working || d.standby) {
-      // Hermes special research rule: uses reading nook / bookshelf in living room
-      if (d.harness === "hermes") {
-        poi = lifeManager.getPOI("living_bookshelf") || null;
-        if (poi) lifeManager.reservePOI(d.key, poi.id);
-      }
-      if (!poi) {
-        poi = lifeManager.pickDeskPOI(d.key, d.sub);
-      }
+      poi = lifeManager.pickDeskPOI(d.key, d.sub);
     } else {
       // Idle housemate
       const prevState = lifeManager.states.get(d.key);
@@ -413,11 +406,7 @@ function reconcile(snap: Snapshot, now: number): number {
 
       // Initial task Kuya banner if starting directly into work
       if (d.working) {
-        if (d.harness === "hermes") {
-          kuya.announce(kuya.formatLine("hermes_research", { harness: "hermes" }));
-        } else {
-          kuya.announce(kuya.formatLine("task_call", { harness: d.harness }));
-        }
+        kuya.announce(kuya.formatLine("task_call", { harness: d.harness }));
       }
     } else {
       // Handle state transitions and Kuya announcements
@@ -466,11 +455,7 @@ function reconcile(snap: Snapshot, now: number): number {
       else if (!prevWorking && d.working) {
         c.emote = "exclamation";
         c.emoteUntil = now + 3000;
-        if (d.harness === "hermes") {
-          kuya.announce(kuya.formatLine("hermes_research", { harness: "hermes" }));
-        } else {
-          kuya.announce(kuya.formatLine("task_call", { harness: d.harness }));
-        }
+        kuya.announce(kuya.formatLine("task_call", { harness: d.harness }));
       }
       // 2. Blocked / Permission Asked
       else if (!prevBlocked && d.blocked) {
@@ -586,7 +571,7 @@ function step(c: Char, dt: number): void {
       c.action = "sit";
       c.facing = "down";
     } else if (c.working) {
-      c.action = c.harness === "hermes" ? "read" : "type";
+      c.action = "type";
     } else if (c.poiId) {
       const poi = lifeManager.getPOI(c.poiId);
       if (poi) {

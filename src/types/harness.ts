@@ -1,4 +1,4 @@
-// Harness identity. Phase 2 collapses this to the single opencode literal.
+// Harness identity. The house is OpenCode-exclusive; the field stays for wire compat.
 
-export const HARNESSES = ["opencode", "codex", "pi", "omp", "hermes"] as const;
+export const HARNESSES = ["opencode"] as const;
 export type Harness = (typeof HARNESSES)[number];

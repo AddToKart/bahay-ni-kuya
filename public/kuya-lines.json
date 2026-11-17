@@ -4,10 +4,6 @@
     "KUYA: {harness}, tawag po kayo sa office para sa isang mahalagang gawain.",
     "KUYA: {harness}, maghanda po, may bago tayong challenge sa office."
   ],
-  "hermes_research": [
-    "KUYA: hermes, pumunta po kayo sa library reading nook. May research task po kayo.",
-    "KUYA: hermes, kailangan ng malalim na pagsusuri sa reading nook sa inyong mga aklat."
-  ],
   "blocked_confession": [
     "KUYA: {harness}, pumunta po kayo sa confession room para sa inyong desisyon.",
     "KUYA: {harness}, mag-usap po tayo sa confession room ukol sa inyong kailangang permiso.",

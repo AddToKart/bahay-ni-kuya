@@ -2,7 +2,6 @@
 
 export interface KuyaLines {
   task_call: string[];
-  hermes_research: string[];
   blocked_confession: string[];
   error_facepalm: string[];
   nominated: string[];
@@ -20,7 +19,6 @@ export interface KuyaLines {
 
 export const DEFAULT_LINES: KuyaLines = {
   task_call: ["KUYA: {harness}, pumunta po kayo sa office. May task po kayo."],
-  hermes_research: ["KUYA: hermes, pumunta po kayo sa library reading nook. May research task po kayo."],
   blocked_confession: ["KUYA: {harness}, pumunta po kayo sa confession room para sa inyong desisyon."],
   error_facepalm: ["KUYA: Mukhang nagka-aberya si {harness}. Ayusin po natin 'yan."],
   nominated: ["KUYA: {harness}, dahil sa sunod-sunod na error, NOMINATED po kayo ngayong linggo."],

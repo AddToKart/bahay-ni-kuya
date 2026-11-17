@@ -4,14 +4,7 @@ import { describe, expect, it } from "bun:test";
 import { createMcpServer, getBaseUrl, getToken } from "../src/mcp";
 import { Dispatcher } from "../src/dispatcher";
 import { Store } from "../src/store";
-import {
-  mergeCodexMcp,
-  stripCodexMcp,
-  mergeOpenCodeMcp,
-  stripOpenCodeMcp,
-  mergeHermesMcp,
-  stripHermesMcp,
-} from "../scripts/install-adapters";
+import { mergeOpenCodeMcp, stripOpenCodeMcp } from "../scripts/install-adapters";
 
 describe("Milestone 8: MCP Server & Tools", () => {
   it("initializes McpServer with required Kuya tools", () => {
@@ -93,26 +86,6 @@ describe("Milestone 8: MCP Server & Tools", () => {
 });
 
 describe("Milestone 8: MCP Harness Installer & Uninstaller", () => {
-  it("merges and strips Codex config.toml MCP section idempotently", () => {
-    const initialToml = `model = "gpt-5.5"\n\n[features]\njs_repl = false\n`;
-    const mcpPath = "d:/code_ni_kurt/pixel-office/src/mcp.ts";
-
-    const merged = mergeCodexMcp(initialToml, mcpPath);
-    expect(merged.action).toBe("appended");
-    expect(merged.text).toContain("[mcp_servers.bahay_ni_kuya]");
-    expect(merged.text).toContain(`args = ["run", "${mcpPath}"]`);
-
-    // Idempotent: re-merging should result in unchanged
-    const remerged = mergeCodexMcp(merged.text, mcpPath);
-    expect(remerged.action).toBe("unchanged");
-
-    // Strip should cleanly remove the block
-    const stripped = stripCodexMcp(merged.text);
-    expect(stripped.removed).toBe(true);
-    expect(stripped.text).not.toContain("bahay_ni_kuya");
-    expect(stripped.text).toContain("js_repl = false");
-  });
-
   it("merges and strips OpenCode opencode.json MCP entry idempotently", () => {
     const initialJson = JSON.stringify({ theme: "system", provider: {} }, null, 2);
     const mcpPath = "d:/code_ni_kurt/pixel-office/src/mcp.ts";
@@ -136,25 +109,5 @@ describe("Milestone 8: MCP Harness Installer & Uninstaller", () => {
     const parsedStripped = JSON.parse(stripped.text);
     expect(parsedStripped.mcp).toBeUndefined();
     expect(parsedStripped.theme).toBe("system");
-  });
-
-  it("merges and strips Hermes config.yaml MCP entry idempotently", () => {
-    const initialYaml = `model:\n  default: mimo-v2.6-flash\nmcp_servers:\n  canva:\n    command: npx\n`;
-    const mcpPath = "d:/code_ni_kurt/pixel-office/src/mcp.ts";
-
-    const merged = mergeHermesMcp(initialYaml, mcpPath);
-    expect(merged.action).toBe("appended");
-    expect(merged.text).toContain("bahay_ni_kuya:");
-    expect(merged.text).toContain(mcpPath);
-
-    // Idempotent: re-merging should result in unchanged
-    const remerged = mergeHermesMcp(merged.text, mcpPath);
-    expect(remerged.action).toBe("unchanged");
-
-    // Strip should cleanly remove the block
-    const stripped = stripHermesMcp(merged.text);
-    expect(stripped.removed).toBe(true);
-    expect(stripped.text).not.toContain("bahay_ni_kuya");
-    expect(stripped.text).toContain("canva:");
   });
 });

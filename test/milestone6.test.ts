@@ -8,7 +8,6 @@ describe("Milestone 6: Kuya Layer & Lines", () => {
   it("verifies config/kuya-lines.json contains all required categories and is editable", () => {
     const requiredCategories: (keyof KuyaLines)[] = [
       "task_call",
-      "hermes_research",
       "blocked_confession",
       "error_facepalm",
       "nominated",
@@ -35,13 +34,9 @@ describe("Milestone 6: Kuya Layer & Lines", () => {
     expect(taskMsg).toContain("opencode");
     expect(taskMsg).not.toContain("{harness}");
 
-    const blockedMsg = kuya.formatLine("blocked_confession", { harness: "codex" });
-    expect(blockedMsg).toContain("codex");
+    const blockedMsg = kuya.formatLine("blocked_confession", { harness: "opencode" });
+    expect(blockedMsg).toContain("opencode");
     expect(blockedMsg).toContain("confession room");
-
-    const hermesMsg = kuya.formatLine("hermes_research", { harness: "hermes" });
-    expect(hermesMsg).toContain("hermes");
-    expect(hermesMsg.toLowerCase()).toContain("reading nook");
   });
 
   it("calculates Day count accurately from start date", () => {

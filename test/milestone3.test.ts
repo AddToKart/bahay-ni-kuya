@@ -58,7 +58,7 @@ describe("Milestone 3: Navigation and Animation", () => {
     for (const e of requiredEmotes) {
       expect(EMOTE_GLYPHS[e!]).toBeDefined();
     }
-    const harnesses = ["opencode", "codex", "pi", "omp", "hermes"];
+    const harnesses = ["opencode"];
     for (const h of harnesses) {
       expect(HARNESS_SPECIES[h]).toBeDefined();
     }

@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HouseLifeManager, type POI } from "../public/life";
 import { NavGrid } from "../public/nav";
-import { HARNESSES, type Harness } from "../src/types";
+import type { Harness } from "../src/types";
 
 describe("Milestone 9: Asset Manifest & License", () => {
   it("verifies assets/MANIFEST.md exists and documents all species and CC0 terms", () => {
@@ -14,11 +14,7 @@ describe("Milestone 9: Asset Manifest & License", () => {
 
     const content = readFileSync(manifestPath, "utf8");
     expect(content).toContain("CC0 1.0 Universal");
-    expect(content).toContain("Beaver");
-    expect(content).toContain("Octopus");
-    expect(content).toContain("Hamster");
-    expect(content).toContain("Raccoon");
-    expect(content).toContain("Owl");
+    expect(content).toContain("OpenCode");
     expect(content).toContain("No Trademarked Assets");
   });
 
@@ -50,7 +46,7 @@ describe("Milestone 9: Performance Benchmark with 20 Characters", () => {
     const poisData = JSON.parse(readFileSync(join(process.cwd(), "config", "pois.json"), "utf8")) as POI[];
     manager.setPOIs(poisData);
 
-    // Initialize 20 distinct characters across 5 harnesses (4 instances each)
+    // Initialize 20 distinct OpenCode housemate instances.
     const characters: Array<{
       id: string;
       harness: Harness;
@@ -62,19 +58,17 @@ describe("Milestone 9: Performance Benchmark with 20 Characters", () => {
     }> = [];
 
     let count = 0;
-    for (let inst = 0; inst < 4; inst++) {
-      for (const h of HARNESSES) {
-        characters.push({
-          id: `char_${h}_${inst}`,
-          harness: h,
-          x: 2 + (count % 38),
-          y: 2 + Math.floor(count / 2),
-          targetX: 20,
-          targetY: 10,
-          currentPoiId: null,
-        });
-        count++;
-      }
+    for (let inst = 0; inst < 20; inst++) {
+      characters.push({
+        id: `char_opencode_${inst}`,
+        harness: "opencode",
+        x: 2 + (count % 38),
+        y: 2 + Math.floor(count / 2),
+        targetX: 20,
+        targetY: 10,
+        currentPoiId: null,
+      });
+      count++;
     }
     expect(characters.length).toBe(20);
 

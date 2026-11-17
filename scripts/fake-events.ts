@@ -46,67 +46,67 @@ const LOOP = process.argv.includes("--loop");
 const TIME_SCALE = Number(process.env.FAKE_SCALE || 1);
 
 const SES_OPENCODE = "ses_demo_opencode";
-const SES_CODEX = "ses_demo_codex";
-const SES_PI = "ses_demo_pi";
-const SES_OMP = "ses_demo_omp";
-const SES_HERMES = "ses_demo_hermes";
+const SES_DEV = "ses_demo_dev";
+const SES_QA = "ses_demo_qa";
+const SES_OPS = "ses_demo_ops";
+const SES_RESEARCH = "ses_demo_research";
 const SES_SUBAGENT = "ses_demo_opencode_sub";
 
 const steps: Step[] = [
   // 1. WAKE UP & MORNING HOUSE LIFE
   { at: 0, label: "opencode wakes up for morning chores", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "session_start", state: "idle", title: "Morning routine" } },
-  { at: 300, label: "codex wakes up, joins house life", event: { harness: "codex", sessionId: SES_CODEX, type: "session_start", state: "idle", title: "Having coffee" } },
-  { at: 600, label: "pi wakes up, heading to kitchen", event: { harness: "pi", sessionId: SES_PI, type: "session_start", state: "idle", title: "Making breakfast" } },
-  { at: 900, label: "omp wakes up, heading to gameroom", event: { harness: "omp", sessionId: SES_OMP, type: "session_start", state: "idle", title: "Playing pool" } },
-  { at: 1200, label: "hermes wakes up, reading in living room", event: { harness: "hermes", sessionId: SES_HERMES, type: "session_start", state: "idle", title: "Morning newspaper" } },
+  { at: 300, label: "dev wakes up, joins house life", event: { harness: "opencode", sessionId: SES_DEV, type: "session_start", state: "idle", title: "Having coffee" } },
+  { at: 600, label: "qa wakes up, heading to kitchen", event: { harness: "opencode", sessionId: SES_QA, type: "session_start", state: "idle", title: "Making breakfast" } },
+  { at: 900, label: "ops wakes up, heading to gameroom", event: { harness: "opencode", sessionId: SES_OPS, type: "session_start", state: "idle", title: "Playing pool" } },
+  { at: 1200, label: "research wakes up, reading in living room", event: { harness: "opencode", sessionId: SES_RESEARCH, type: "session_start", state: "idle", title: "Morning newspaper" } },
 
   // 2. TASK GIVEN & OFFICE CALL
   { at: 2500, label: "KUYA: opencode has task, called to office", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "task_started", title: "Refactor A* pathfinding and animation" } },
   { at: 3200, label: "opencode starts reading code", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "tool", tool: "read_file" } },
   { at: 4000, label: "opencode edits file", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "tool", tool: "edit_file" } },
 
-  // 3. HERMES RESEARCH IN READING NOOK
-  { at: 4500, label: "KUYA: hermes has research task, visits library reading nook", event: { harness: "hermes", sessionId: SES_HERMES, type: "task_started", title: "Survey agent architectures" } },
-  { at: 5000, label: "hermes reading book", event: { harness: "hermes", sessionId: SES_HERMES, type: "tool", tool: "search_papers" } },
+  // 3. RESEARCH VISIT
+  { at: 4500, label: "KUYA: research has research task, visits library reading nook", event: { harness: "opencode", sessionId: SES_RESEARCH, type: "task_started", title: "Survey agent architectures" } },
+  { at: 5000, label: "research reading book", event: { harness: "opencode", sessionId: SES_RESEARCH, type: "tool", tool: "search_papers" } },
 
   // 4. SUBAGENT SPAWNED
   { at: 5800, label: "opencode spawns lint auditor subagent", event: { harness: "opencode", sessionId: SES_SUBAGENT, parentSessionId: SES_OPENCODE, type: "subagent_started", title: "AST & lint checker" } },
   { at: 6500, label: "subagent checks syntax", event: { harness: "opencode", sessionId: SES_SUBAGENT, parentSessionId: SES_OPENCODE, type: "tool", tool: "ast_grep" } },
 
   // 5. BLOCKED (PERMISSION ASKED) -> CONFESSION ROOM
-  { at: 7500, label: "codex gets task", event: { harness: "codex", sessionId: SES_CODEX, type: "task_started", title: "Deploy schema migration" } },
-  { at: 8200, label: "codex blocked on permission -> Confession Room", event: { harness: "codex", sessionId: SES_CODEX, type: "blocked", reason: "Needs user permission for production write" } },
+  { at: 7500, label: "dev gets task", event: { harness: "opencode", sessionId: SES_DEV, type: "task_started", title: "Deploy schema migration" } },
+  { at: 8200, label: "dev blocked on permission -> Confession Room", event: { harness: "opencode", sessionId: SES_DEV, type: "blocked", reason: "Needs user permission for production write" } },
 
   // 6. CONFESSION ROOM RESOLUTION
-  { at: 9800, label: "Kuya grants permission: codex resumes task in office", event: { harness: "codex", sessionId: SES_CODEX, type: "task_started", title: "Applying migration" } },
-  { at: 10400, label: "codex runs migration tool", event: { harness: "codex", sessionId: SES_CODEX, type: "tool", tool: "run_migration" } },
+  { at: 9800, label: "Kuya grants permission: dev resumes task in office", event: { harness: "opencode", sessionId: SES_DEV, type: "task_started", title: "Applying migration" } },
+  { at: 10400, label: "dev runs migration tool", event: { harness: "opencode", sessionId: SES_DEV, type: "tool", tool: "run_migration" } },
 
-  // 7. ERROR AND RECOVERY (PI)
-  { at: 11000, label: "pi called to office", event: { harness: "pi", sessionId: SES_PI, type: "task_started", title: "Compile native assets" } },
-  { at: 11600, label: "pi encounters compiler error (facepalm)", event: { harness: "pi", sessionId: SES_PI, type: "error", error: "CompileError: missing symbol" } },
-  { at: 12400, label: "pi recovers and fixes error", event: { harness: "pi", sessionId: SES_PI, type: "tool", tool: "patch_header" } },
+  // 7. ERROR AND RECOVERY (QA)
+  { at: 11000, label: "qa called to office", event: { harness: "opencode", sessionId: SES_QA, type: "task_started", title: "Compile native assets" } },
+  { at: 11600, label: "qa encounters compiler error (facepalm)", event: { harness: "opencode", sessionId: SES_QA, type: "error", error: "CompileError: missing symbol" } },
+  { at: 12400, label: "qa recovers and fixes error", event: { harness: "opencode", sessionId: SES_QA, type: "tool", tool: "patch_header" } },
 
-  // 8. NOMINATED MARKER DEMO (OMP: 3 REPEATED ERRORS)
-  { at: 13000, label: "omp gets test runner task", event: { harness: "omp", sessionId: SES_OMP, type: "task_started", title: "Run end-to-end integration tests" } },
-  { at: 13500, label: "omp error 1", event: { harness: "omp", sessionId: SES_OMP, type: "error", error: "Test 1 Failed" } },
-  { at: 13900, label: "omp error 2", event: { harness: "omp", sessionId: SES_OMP, type: "error", error: "Test 2 Failed" } },
-  { at: 14300, label: "omp error 3 -> NOMINATED!", event: { harness: "omp", sessionId: SES_OMP, type: "error", error: "Test 3 Failed" } },
+  // 8. NOMINATED MARKER DEMO (OPS: 3 REPEATED ERRORS)
+  { at: 13000, label: "ops gets test runner task", event: { harness: "opencode", sessionId: SES_OPS, type: "task_started", title: "Run end-to-end integration tests" } },
+  { at: 13500, label: "ops error 1", event: { harness: "opencode", sessionId: SES_OPS, type: "error", error: "Test 1 Failed" } },
+  { at: 13900, label: "ops error 2", event: { harness: "opencode", sessionId: SES_OPS, type: "error", error: "Test 2 Failed" } },
+  { at: 14300, label: "ops error 3 -> NOMINATED!", event: { harness: "opencode", sessionId: SES_OPS, type: "error", error: "Test 3 Failed" } },
 
   // 9. TASK COMPLETION & RETURN TO HOUSE LIFE
   { at: 15000, label: "subagent completes and poofs away", event: { harness: "opencode", sessionId: SES_SUBAGENT, parentSessionId: SES_OPENCODE, type: "subagent_ended" } },
   { at: 15500, label: "opencode completes task (thumbs up)", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "task_completed" } },
-  { at: 16000, label: "codex completes task", event: { harness: "codex", sessionId: SES_CODEX, type: "task_completed" } },
-  { at: 16400, label: "pi completes task", event: { harness: "pi", sessionId: SES_PI, type: "task_completed" } },
-  { at: 16800, label: "hermes completes research", event: { harness: "hermes", sessionId: SES_HERMES, type: "task_completed" } },
-  { at: 17200, label: "omp finishes run", event: { harness: "omp", sessionId: SES_OMP, type: "task_completed" } },
+  { at: 16000, label: "dev completes task", event: { harness: "opencode", sessionId: SES_DEV, type: "task_completed" } },
+  { at: 16400, label: "qa completes task", event: { harness: "opencode", sessionId: SES_QA, type: "task_completed" } },
+  { at: 16800, label: "research completes research", event: { harness: "opencode", sessionId: SES_RESEARCH, type: "task_completed" } },
+  { at: 17200, label: "ops finishes run", event: { harness: "opencode", sessionId: SES_OPS, type: "task_completed" } },
 
   // 10. EVENING CHORES & NIGHT SLEEP
   { at: 17800, label: "housemates enjoy evening dinner and games", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "state", state: "idle" } },
   { at: 18500, label: "night falls: opencode goes to bed", event: { harness: "opencode", sessionId: SES_OPENCODE, type: "session_end" } },
-  { at: 18700, label: "night falls: codex goes to bed", event: { harness: "codex", sessionId: SES_CODEX, type: "session_end" } },
-  { at: 18900, label: "night falls: pi goes to bed", event: { harness: "pi", sessionId: SES_PI, type: "session_end" } },
-  { at: 19100, label: "night falls: omp goes to bed", event: { harness: "omp", sessionId: SES_OMP, type: "session_end" } },
-  { at: 19300, label: "night falls: hermes goes to bed (all sleeping Zzz)", event: { harness: "hermes", sessionId: SES_HERMES, type: "session_end" } },
+  { at: 18700, label: "night falls: dev goes to bed", event: { harness: "opencode", sessionId: SES_DEV, type: "session_end" } },
+  { at: 18900, label: "night falls: qa goes to bed", event: { harness: "opencode", sessionId: SES_QA, type: "session_end" } },
+  { at: 19100, label: "night falls: ops goes to bed", event: { harness: "opencode", sessionId: SES_OPS, type: "session_end" } },
+  { at: 19300, label: "night falls: research goes to bed (all sleeping Zzz)", event: { harness: "opencode", sessionId: SES_RESEARCH, type: "session_end" } },
 
   // 11. PHASE 2 — PBB FLOW: summon, confession queue, call, guest, evict
   { at: 20000, label: "KUYA summons bea (walks in with a bag)", event: { harness: "opencode", type: "housemate_summoned", housemateKey: "hm_bea", name: "Bea" } },

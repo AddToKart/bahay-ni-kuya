@@ -222,12 +222,12 @@ export function renderFullScene(): void {
     });
   }
 
-  // codex at desk 2 (Office)
-  const fCodex = getFrameImg("staff", "sit-down-1", "codex");
-  if (fCodex) {
+  // dev at desk 2 (Office)
+  const fDev = getFrameImg("staff", "sit-down-1", "striped");
+  if (fDev) {
     yItems.push({
       footY: 4 * 16 + 14,
-      draw: () => drawImage(scene, fCodex, 29 * 16 + 1, 3 * 16 - 2),
+      draw: () => drawImage(scene, fDev, 29 * 16 + 1, 3 * 16 - 2),
     });
   }
 
@@ -240,30 +240,30 @@ export function renderFullScene(): void {
     });
   }
 
-  // pi in Kitchen (standing at kitchen counter)
-  const fPi = getFrameImg("staff", "eat-down-1", "pi");
-  if (fPi) {
+  // cook in Kitchen (standing at kitchen counter)
+  const fCook = getFrameImg("staff", "eat-down-1", "white-tee");
+  if (fCook) {
     yItems.push({
       footY: 19 * 16 + 14,
-      draw: () => drawImage(scene, fPi, 14 * 16, 18 * 16),
+      draw: () => drawImage(scene, fCook, 14 * 16, 18 * 16),
     });
   }
 
-  // omp in Game Room (playing billiards at pool table)
-  const fOmp = getFrameImg("staff", "play-up-2", "omp");
-  if (fOmp) {
+  // billiards in Game Room (playing at pool table)
+  const fBilliards = getFrameImg("staff", "play-up-2", "black-dress");
+  if (fBilliards) {
     yItems.push({
       footY: 20 * 16 + 14,
-      draw: () => drawImage(scene, fOmp, 26 * 16 - 4, 19 * 16),
+      draw: () => drawImage(scene, fBilliards, 26 * 16 - 4, 19 * 16),
     });
   }
 
-  // hermes in Living Room (sitting in armchair reading)
-  const fHermes = getFrameImg("staff", "read-down-1", "hermes");
-  if (fHermes) {
+  // reader in Living Room (sitting in armchair reading)
+  const fReader = getFrameImg("staff", "read-down-1", "ada");
+  if (fReader) {
     yItems.push({
       footY: 7 * 16 + 14,
-      draw: () => drawImage(scene, fHermes, 14 * 16, 6 * 16 - 2),
+      draw: () => drawImage(scene, fReader, 14 * 16, 6 * 16 - 2),
     });
   }
 

@@ -1,11 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { Store } from "./store";
-import { checkInstalled, scanProcesses } from "./scan";
+import { checkInstalled, scanProcesses, startScanner } from "./scan";
 import { log, logTail } from "./log";
-import { INSTALLED_REFRESH_MS, SCAN_MS, HARNESSES, type IngestEvent } from "./types";
-import { mergeCodexHooks } from "../scripts/install-adapters";
+import { INSTALLED_REFRESH_MS, SCAN_MS, type IngestEvent } from "./types";
 import { saveLayout } from "./layout";
 import {
   isAllowedHostAndOrigin,
@@ -38,66 +34,6 @@ function isIngestEvent(value: unknown): value is IngestEvent {
     typeof record.guestKey === "string" ||
     typeof record.id === "string";
   return base || keyed;
-}
-
-function asString(value: unknown): string | undefined {
-  return typeof value === "string" && value.length > 0 ? value : undefined;
-}
-
-/**
- * Hermes outbound webhooks post their own payload shape:
- * { hook_event_name, profile, tool_name, tool_input, session_id, cwd, extra, delivery_id, timestamp }.
- * Map it onto the Bahay ni Kuya contract. Unknown events are accepted and ignored (hooks are
- * fire-and-forget; a 4xx would only produce noise in the harness).
- */
-function mapHermesPayload(value: unknown): IngestEvent[] {
-  if (typeof value !== "object" || value === null) return [];
-  const raw = value as Record<string, unknown>;
-  const event = asString(raw.hook_event_name);
-  const extra = typeof raw.extra === "object" && raw.extra !== null ? (raw.extra as Record<string, unknown>) : {};
-  const childId = asString(extra.child_session_id) ?? asString(extra.subagent_id);
-  const parentId = asString(extra.parent_session_id) ?? asString(raw.parent_session_id);
-  const sessionId = asString(raw.session_id) ?? childId;
-  if (!event || !sessionId) return [];
-  const tool = asString(raw.tool_name);
-  const directory = asString(raw.cwd) ?? undefined;
-  const base = { harness: "hermes", directory } as const;
-
-  switch (event) {
-    case "on_session_start":
-      return [{ ...base, sessionId, type: "session_start", state: "idle" }];
-    case "on_session_end":
-      return [{ ...base, sessionId, type: "session_end" }];
-    case "pre_llm_call":
-    case "agent_start":
-      return [{ ...base, sessionId, type: "state", state: "working" }];
-    case "post_llm_call":
-    case "agent_end":
-      return [{ ...base, sessionId, type: "state", state: "idle" }];
-    case "pre_tool_call":
-    case "post_tool_call":
-      return [{ ...base, sessionId, type: "tool", tool }];
-    case "subagent_start": {
-      const child = childId ?? `subagent:${sessionId}:${asString(extra.subagent_index) ?? "0"}`;
-      return [
-        { ...base, sessionId, type: "state", state: "working" },
-        {
-          ...base,
-          sessionId: child,
-          parentSessionId: parentId ?? sessionId,
-          type: "session_start",
-          state: "working",
-          title: asString(extra.description) ?? asString(extra.task) ?? "subagent",
-        },
-      ];
-    }
-    case "subagent_stop": {
-      const child = childId ?? `subagent:${sessionId}:${asString(extra.subagent_index) ?? "0"}`;
-      return [{ ...base, sessionId: child, type: "session_end" }];
-    }
-    default:
-      return [];
-  }
 }
 
 const store = new Store();
@@ -193,27 +129,7 @@ function reportPortOwner(): void {
   }
 }
 
-function checkCodexHooks(): void {
-  try {
-    const hooksPath = join(homedir(), ".codex", "hooks.json");
-    if (!existsSync(hooksPath)) return;
-    const content = readFileSync(hooksPath, "utf8");
-    if (!content.includes("bahay-codex")) {
-      log("Orca or user updated ~/.codex/hooks.json without bahay-codex; re-merging...");
-      const cmdPath = join(homedir(), ".bahay-ni-kuya", "adapters", "codex", "bahay-codex.cmd").replace(/\\/g, "/");
-      const config = JSON.parse(content);
-      const merged = mergeCodexHooks(config, cmdPath);
-      if (merged.added.length > 0) {
-        writeFileSync(hooksPath, JSON.stringify(merged.config, null, 2) + "\n");
-        log(`re-merged ${merged.added.length} codex hook(s) into ~/.codex/hooks.json`);
-      }
-    }
-  } catch (err) {
-    log("codex hooks check failed", String(err));
-  }
-}
-
-checkCodexHooks();
+startScanner();
 store.setInstalled(await checkInstalled());
 await scanTick();
 
@@ -241,18 +157,6 @@ try {
         const result = store.ingest(body);
         if (!result.ok) return jsonResponse({ ok: false, error: result.reason }, 400);
         scheduleBroadcast();
-        return new Response(null, { status: 204 });
-      }
-      if (req.method === "POST" && url.pathname === "/event/hermes") {
-        let body: unknown;
-        try {
-          body = await req.json();
-        } catch {
-          return new Response("bad json", { status: 400 });
-        }
-        const mapped = mapHermesPayload(body);
-        for (const event of mapped) store.ingest(event);
-        if (mapped.length > 0) scheduleBroadcast();
         return new Response(null, { status: 204 });
       }
       if (req.method === "GET" && url.pathname === "/healthz") return jsonResponse({ ok: true, port: PORT });
@@ -662,7 +566,7 @@ try {
             if (!harness || !prompt) {
               return jsonResponse({ error: "harness and prompt are required" }, 400);
             }
-            if (!HARNESSES.includes(harness)) {
+            if (harness !== "opencode") {
               return jsonResponse({ error: `Unknown harness: ${harness}` }, 400);
             }
             const cwdValidation = validateCwd(cwd);

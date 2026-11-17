@@ -18,22 +18,14 @@ export const PALETTE = {
 
 export const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 
-export const HARNESS_ORDER = ["opencode", "codex", "pi", "omp", "hermes"] as const;
+export const HARNESS_ORDER = ["opencode"] as const;
 
 export const HARNESS_EMOJI: Record<string, string> = {
   opencode: "🦫",
-  codex: "🐙",
-  pi: "🐹",
-  omp: "🦝",
-  hermes: "🦉",
 };
 
 export const HARNESS_ACCENT: Record<string, string> = {
   opencode: "#e07a5f",
-  codex: "#5b8def",
-  pi: "#b48ead",
-  omp: "#d9a441",
-  hermes: "#6fb1a8",
 };
 
 export const SCENE_W = 960;
