@@ -21,13 +21,10 @@ import { OpenCodeSupervisor } from "./opencode-supervisor";
 import { CollabManager } from "./collab";
 import { RateLimiter } from "./ratelimit";
 import { audit, auditTail } from "./audit";
+import { WsHub } from "./modules/broadcast/hub.ts";
 
 const PORT = Number(process.env.BAHAY_NI_KUYA_PORT ?? 4777);
 const HOST = process.env.BAHAY_NI_KUYA_HOST ?? "127.0.0.1";
-
-interface WsLike {
-  send(data: string): void;
-}
 
 function isIngestEvent(value: unknown): value is IngestEvent {
   if (typeof value !== "object" || value === null) return false;
@@ -131,7 +128,6 @@ dispatcher.onCancel = (taskId) => {
 };
 const houses = new Houses();
 const limiter = new RateLimiter();
-const clients = new Set<WsLike>();
 const transpiler = new Bun.Transpiler({ loader: "ts" });
 const jsCache = new Map<string, { mtime: number; js: string }>();
 
@@ -192,8 +188,6 @@ async function serveStatic(pathname: string): Promise<Response | null> {
   });
 }
 
-let lastSignature = "";
-
 function fullSnapshot(): object {
   const snap = store.snapshot(Date.now());
   return {
@@ -204,29 +198,14 @@ function fullSnapshot(): object {
   };
 }
 
+const hub = new WsHub(fullSnapshot);
+
 function broadcast(force = false): void {
-  const snapshot = fullSnapshot() as ReturnType<typeof store.snapshot> & { houses: unknown };
-  const signature = JSON.stringify({ harnesses: snapshot.harnesses, sessions: snapshot.sessions });
-  if (!force && signature === lastSignature) return;
-  lastSignature = signature;
-  const payload = JSON.stringify(snapshot);
-  for (const ws of clients) {
-    try {
-      ws.send(payload);
-    } catch {
-      clients.delete(ws);
-    }
-  }
+  hub.broadcast(force);
 }
 
-let pendingTimer: ReturnType<typeof setTimeout> | null = null;
-
 function scheduleBroadcast(): void {
-  if (pendingTimer) return;
-  pendingTimer = setTimeout(() => {
-    pendingTimer = null;
-    broadcast(false);
-  }, 60);
+  hub.schedule();
 }
 
 let scanning = false;
@@ -393,9 +372,7 @@ try {
             try {
               const house = houses.create(cwdCheck.path!);
               const payload = JSON.stringify({ type: "house_opened", houseId: house.id, label: house.label });
-              for (const ws of clients) {
-                try { ws.send(payload); } catch { clients.delete(ws); }
-              }
+              hub.sendRaw(payload);
               scheduleBroadcast();
               return jsonResponse({ house }, 201);
             } catch (err) {
@@ -410,9 +387,7 @@ try {
             const closed = houses.close(houseId);
             if (!closed) return jsonResponse({ error: "house not found" }, 404);
             const payload = JSON.stringify({ type: "house_closed", houseId, label: house.label });
-            for (const ws of clients) {
-              try { ws.send(payload); } catch { clients.delete(ws); }
-            }
+            hub.sendRaw(payload);
             scheduleBroadcast();
             return jsonResponse({ ok: true });
           }
@@ -917,16 +892,16 @@ try {
     },
     websocket: {
       open(ws) {
-        clients.add(ws);
+        hub.add(ws);
         try {
           ws.send(JSON.stringify(store.snapshot(Date.now())));
         } catch {
-          clients.delete(ws);
+          hub.remove(ws);
         }
       },
       message() {},
       close(ws) {
-        clients.delete(ws);
+        hub.remove(ws);
       },
     },
   });
