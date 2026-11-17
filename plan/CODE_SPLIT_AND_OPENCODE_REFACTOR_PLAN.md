@@ -1,8 +1,12 @@
 # Bahay ni Kuya — Code-Split & OpenCode-Exclusive Refactoring Plan
 
-Status: **PLAN — no source file has been touched.** Written 2026-11-18 on branch
+Status: **EXECUTED THROUGH PHASE 3; PHASE 4 PARTIAL.** Written 2026-11-18 on branch
 `opencode-housemates` at commit `e06da237e9` ("docs(phase-4): explore subagent now inherits the
 parent model").
+
+> Execution status (2026-11-18): Phases 1 and 2 are complete; Phase 3 is substantially complete
+> (HTTP routes, module moves, collab helpers); Phase 4 is partial (house UI + movement). See
+> `docs/plan/refactor-execution-report.md` for the exact commits, metrics and remaining slices.
 
 Author's note: every file, class, function, route, event name and line range below was read out of
 the repository on 2026-11-18 (see the per-section evidence anchors like `src/collab.ts:79`).
