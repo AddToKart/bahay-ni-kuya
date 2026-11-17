@@ -5,7 +5,7 @@
 // are only observed from the event stream and rendered as guests.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { createWorktree, gitDiffStat, slug } from "./core/worktree.ts";
 import { Store } from "./store";
 import { OpenCodeSupervisor } from "./opencode-supervisor";
 import {
@@ -48,13 +48,6 @@ interface QuestionRoute {
   directory: string;
   options?: string[];
 }
-
-const slug = (value: string): string =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 20) || "housemate";
 
 const modelString = (session: OpenCodeSession): string | undefined => {
   const m = session.model;
@@ -249,7 +242,7 @@ export class Housemates {
       warnings: [],
     };
     if (useWorktree) {
-      created = this.createWorktree(cwd.path, key, name);
+      created = createWorktree(cwd.path, key, name);
     }
     const directory = created.worktree ?? cwd.path;
 
@@ -355,7 +348,7 @@ export class Housemates {
     if (client)
       await client.abort(rec.sessionId, rec.directory).catch(() => false);
 
-    const diffStat = rec.worktree ? this.gitDiffStat(rec.worktree) : "";
+    const diffStat = rec.worktree ? gitDiffStat(rec.worktree) : "";
     this.store.ingest({
       harness: HARNESS,
       type: "housemate_evict_started",
@@ -630,59 +623,6 @@ export class Housemates {
       if (!rec) continue;
       void this.sendMessage(rec, next.message).catch(() => undefined);
     }
-  }
-
-  private createWorktree(
-    root: string,
-    key: string,
-    name: string,
-  ): {
-    worktree?: string;
-    branch?: string;
-    warnings: string[];
-  } {
-    const warnings: string[] = [];
-    const inside = spawnSync(
-      "git",
-      ["-C", root, "rev-parse", "--is-inside-work-tree"],
-      {
-        encoding: "utf8",
-      },
-    );
-    if (inside.status !== 0)
-      throw new Error(
-        "project root is not a git repository; refusing to run outside a worktree",
-      );
-    const dirty = spawnSync("git", ["-C", root, "status", "--porcelain"], {
-      encoding: "utf8",
-    });
-    if (dirty.stdout.trim())
-      warnings.push("main worktree has uncommitted changes");
-
-    const branch = `kuya/${slug(name)}-${key.slice(-4)}`;
-    const worktree = join(root, ".kuya-worktrees", key);
-    if (existsSync(worktree))
-      throw new Error(`worktree already exists: ${worktree}`);
-    const add = spawnSync(
-      "git",
-      ["-C", root, "worktree", "add", "-b", branch, worktree, "HEAD"],
-      {
-        encoding: "utf8",
-      },
-    );
-    if (add.status !== 0) {
-      throw new Error(
-        `git worktree add failed: ${(add.stderr || add.stdout || "").trim()}`,
-      );
-    }
-    return { worktree, branch, warnings };
-  }
-
-  private gitDiffStat(worktree: string): string {
-    const res = spawnSync("git", ["-C", worktree, "diff", "--stat"], {
-      encoding: "utf8",
-    });
-    return (res.stdout || "").trim();
   }
 
   private async onEvent(event: OpenCodeEvent): Promise<void> {
