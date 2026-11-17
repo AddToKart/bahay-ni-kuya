@@ -1,8 +1,8 @@
 # Bahay ni Kuya 🏠
 
-A local pixel visualizer and headless dispatcher for AI coding harnesses (`opencode`, `codex`, `pi`, `omp`, `hermes`) reimagined as housemates in a Pinoy-Big-Brother-style parody house.
+A local pixel visualizer and team workspace for **OpenCode** AI coding agents reimagined as housemates in a Pinoy-Big-Brother-style parody house.
 
-When an AI harness is given a coding task, Kuya announces it over the PA ticker. That housemate drops its chore, walks across the house to the Office, and works at a computer terminal in an isolated git worktree. When blocked on permissions, it sits in the spotlight in the Confession Room. When finished, it returns to house life.
+When an OpenCode housemate is given a coding task, Kuya announces it over the PA ticker. That housemate drops its chore, walks across the house to the Office, and works at a computer terminal in an isolated git worktree. When blocked on permissions, it sits in the spotlight in the Confession Room. When finished, it returns to house life.
 
 ---
 
@@ -35,7 +35,7 @@ For visual walkthroughs, camera channel descriptions, and manual verification st
 - **A\* Pathfinding & 4-Direction Animations**: Smooth movement with door navigation, seating reservations, capacity enforcement, and zero wall-clipping.
 - **Autonomous House Life**: Idle housemates cook, wash dishes, watch TV, play pool, read books, work out, and sleep with floating `Zzz` bubbles. Anti-repetition and anti-pileup weighting keep all rooms lively.
 - **Kuya Announcement Layer**: Sequential Taglish banner announcements with template variables (`config/kuya-lines.json`), day counter ("Day N in the house"), room camera presets (`ALL`, `OFFICE`, `LIVING`, `BEDROOM`, `KITCHEN`, `GAME`, `CONFESSION`), and optional Web Speech TTS.
-- **Headless Dispatcher & Worktree Isolation**: Dispatches tasks to local harnesses (`codex`, `opencode`, `pi`, `omp`, `hermes`) in temporary git worktrees (`kuya/{harness}-{id}`) with real-time stdout/stderr log tailing and `git diff --stat` summaries.
+- **Headless Dispatcher & Worktree Isolation**: Dispatches tasks to OpenCode in temporary git worktrees (`kuya/task-{id}` for headless jobs, `kuya/<name>-<id>` for summoned housemates) with real-time stdout/stderr log tailing and `git diff --stat` summaries.
 - **Dispatch Security**: Mandatory loopback binding (`127.0.0.1`), 64-char hex Bearer token stored in `%USERPROFILE%\.bahay-ni-kuya\token`, strict Host & Origin validation (rejects foreign hosts/CORS), and allowlisted repository roots.
 - **Model Context Protocol (MCP) Server**: Stdio MCP server (`bun run mcp`) exposing `kuya_list_housemates`, `kuya_assign_task`, `kuya_task_status`, and `kuya_cancel_task` with built-in delegation loop prevention (blocks self-delegation and recursion >2 levels).
 
@@ -78,17 +78,16 @@ bun test
 
 ---
 
-## Harness Capabilities & Headless Invocations
+## OpenCode Capability
 
 | Harness | Version | Headless Command | Worktree Mode | MCP Client | Config Path |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **codex** | `0.166.0` | `codex exec "<prompt>" --json` | `--worktree` | Native | `~/.codex/config.toml` |
 | **opencode** | `1.18.35` | `opencode run "<prompt>" --format json` | Managed worktree | Native | `~/.config/opencode/opencode.json` |
-| **pi** | `0.83.0` | `pi -p "<prompt>" --mode json` | Managed worktree | Extension / Bridge | `~/.pi/agent/settings.json` |
-| **omp** | `18.20.2` | `omp -p "<prompt>" --mode json` | Managed worktree | Extension / Bridge | `~/.omp/agent/config.yml` |
-| **hermes** | `0.21.5` | `hermes chat -q "<prompt>"` | `--worktree` | Native | `AppData\Local\hermes\config.yaml` |
 
-See [`docs/runners-verified.md`](docs/runners-verified.md) for full runner tables and MCP registration snippets.
+The house is OpenCode-exclusive. The legacy Codex/Pi/OMP/Hermes adapters, scanner matchers,
+runner configs, hooks and MCP merges were removed in the `refactor-2-opencode-only` phase.
+
+See [`docs/adapters.md`](docs/adapters.md) for the SSE/supervisor architecture and MCP registration.
 
 ---
 

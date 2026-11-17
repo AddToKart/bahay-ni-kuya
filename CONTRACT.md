@@ -9,13 +9,6 @@ Three slices depend on this file: server (`src/`), frontend (`public/`), adapter
 - Port: `BAHAY_NI_KUYA_PORT` env, default `4777`. Bind host `BAHAY_NI_KUYA_HOST`, default `127.0.0.1`.
 - Routes:
   - `POST /event` — ingest one event. Body ≤64 KiB. `204` on success, `400` `{ok:false,error}`.
-  - `POST /event/hermes` — Hermes outbound-webhook payloads (`hook_event_name`, `tool_name`,
-    `session_id`, `cwd`, `extra`, `profile`, `timestamp`). Server maps to the contract and
-    always answers `204` (unknown events ignored — hooks are fire-and-forget). Mapping:
-    `on_session_start`→start idle, `on_session_end`→end, `pre_llm_call`/`agent_start`→working,
-    `post_llm_call`/`agent_end`→idle, `pre_tool_call`/`post_tool_call`→tool+working,
-    `subagent_start`→parent working + child start (`extra.child_session_id`/`subagent_id`,
-    parent `extra.parent_session_id`), `subagent_stop`→child end.
   - `GET /healthz` — `{ok:true,port}`.
   - `GET /state` — current snapshot JSON (same shape as WS payload).
   - `GET /debug` — snapshot + last 80 log lines.
@@ -28,7 +21,7 @@ Three slices depend on this file: server (`src/`), frontend (`public/`), adapter
 
 ```jsonc
 {
-  "harness": "opencode",        // opencode | codex | pi | omp | hermes
+  "harness": "opencode",        // always "opencode" (OpenCode-exclusive)
   "sessionId": "ses_abc",       // harness-scoped; server namespaces by harness
   "parentSessionId": null,      // child session id → subagent; null/omitted for root
   "type": "session_start",      // session_start | session_end | state | tool | error |

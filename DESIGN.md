@@ -40,8 +40,8 @@ anti-aliased shapes (text and emoji excepted).
 | `--idle`     | `#7fb069` | green: idle / waiting                |
 | `--sleeping` | `#6f7f95` | slate: not running                   |
 
-Harness accents (ring around sprite + legend chip): opencode `#e07a5f`, codex `#5b8def`,
-pi `#b48ead`, omp `#d9a441`, hermes `#6fb1a8`.
+Harness accent (ring around sprite + legend chip): opencode `#e07a5f`. Multiple concurrent
+housemates use palette variants with their own accents.
 
 Bans: purple-blue gradients, glow/neon, translucent cards, emoji as UI chrome, three-column
 marketing layout, "AI slop" sparkle iconography, text baked into background images.

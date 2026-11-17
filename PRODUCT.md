@@ -14,7 +14,7 @@ as a pixel/emoji character inside a cross-section house.
 - Subagents → smaller characters tethered to their parent session, same room rules
 - Characters walk between rooms through doorways
 
-Harnesses in scope: opencode, codex, pi, omp (oh-my-pi), hermes. No Claude Code.
+Harness in scope: **opencode** only. Legacy codex/pi/omp/hermes adapters were removed.
 
 ## Why
 
