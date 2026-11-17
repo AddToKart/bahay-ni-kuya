@@ -15,7 +15,7 @@ const SKIP_FILES: Record<string, true> = {
   "scripts/guard-no-custom-subagents.ts": true,
 };
 const SPAWN_ALLOWED: Record<string, true> = {
-  "src/opencode-supervisor.ts": true,
+  "src/modules/opencode/supervisor.ts": true,
   "src/housemates.ts": true,
   "src/procutil.ts": true,
 };
