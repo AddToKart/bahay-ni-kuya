@@ -46,7 +46,14 @@ export function updateEmptyOverlay(visibleCount: number, activeHouseId: string):
 
 export function updateHeader(sessions: SessionView[], sleeping: number): void {
   const statusEl = document.getElementById("status") as HTMLElement;
-  const working = sessions.filter((s) => s.state === "working").length;
-  const idle = sessions.length - working;
+  const working = sessions.filter(
+    (s) =>
+      s.state === "working" ||
+      Boolean(s.tool) ||
+      (typeof s.currentThought === "string" && s.currentThought.trim().length > 0) ||
+      (typeof s.currentAction === "string" &&
+        /thinking|tool|patch|run|execut|analyz|work/i.test(s.currentAction)),
+  ).length;
+  const idle = Math.max(0, sessions.length - working - sleeping);
   statusEl.textContent = `${working} working · ${idle} idle · ${sleeping} sleeping`;
 }

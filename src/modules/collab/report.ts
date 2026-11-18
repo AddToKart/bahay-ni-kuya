@@ -25,26 +25,33 @@ export async function getCompletedTurnResponse(
 
     const assistantTexts: string[] = [];
     let hasCompletedParts = false;
+    let hasRunningTool = false;
     for (let i = lastUserIndex + 1; i < msgs.length; i++) {
       const m = msgs[i];
       if (m.role === "assistant") {
         if (Array.isArray(m.parts)) {
-          const partText = m.parts
-            .filter((p: any) => p.type === "text" && typeof p.text === "string")
-            .map((p: any) => p.text)
-            .join("\n")
-            .trim();
-          if (partText) assistantTexts.push(partText);
-          if (m.parts.some((p: any) => p.type === "step-finish" || p.type === "finish" || p.finish)) {
-            hasCompletedParts = true;
+          for (const p of m.parts) {
+            if (p.type === "text" && typeof p.text === "string") {
+              const trimmed = p.text.trim();
+              if (trimmed) assistantTexts.push(trimmed);
+            }
+            if (p.type === "step-finish" || p.type === "finish" || p.finish) {
+              hasCompletedParts = true;
+            }
+            if (p.type === "tool" && (p.state?.status === "running" || p.state?.status === "pending")) {
+              hasRunningTool = true;
+            }
           }
         } else if (typeof m.text === "string" && m.text.trim()) {
           assistantTexts.push(m.text.trim());
         }
-        if (m.finish) hasCompletedParts = true;
+        if (m.finish || m.finish_reason || m.time?.completed || m.time?.finished) {
+          hasCompletedParts = true;
+        }
       }
     }
 
+    if (hasRunningTool) return null;
     const combined = assistantTexts.join("\n\n").trim();
     if (combined.length > 0) return combined;
     if (hasCompletedParts) return "Subtask completed by housemate.";

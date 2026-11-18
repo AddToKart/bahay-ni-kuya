@@ -87,9 +87,7 @@ export async function handleEvent(
           });
         } else if (status.type === "idle") {
           if (ctx.isSessionInCollab?.(sid)) {
-            ctx.state.activeTurns.delete(key);
-            drainQueue(ctx);
-            if (ctx.onSessionIdle) void ctx.onSessionIdle(sid);
+            // Collab turns must only complete on genuine session.idle events, never transient session.status idle
             break;
           }
           if (rec) rec.state = "idle";
@@ -179,24 +177,68 @@ export async function handleEvent(
     }
     case "session.error": {
       const sid = typeof p.sessionID === "string" ? p.sessionID : "";
-      const error = p.error as { message?: string } | undefined;
       if (sid && ctx.state.sessionToKey.has(sid)) {
         const key = ctx.state.sessionToKey.get(sid);
         const rec = key ? ctx.state.recs.get(key) : undefined;
-        let errorMsg = "OpenCode session error";
-        if (typeof p.error === "string" && p.error) {
-          errorMsg = p.error;
-        } else if (error && typeof error.message === "string") {
-          errorMsg = error.message;
-        } else if ((p as any).error?.data?.message) {
-          errorMsg = String((p as any).error.data.message);
-        } else if (typeof (p as any).message === "string") {
-          errorMsg = (p as any).message;
-        } else if (p.error && typeof p.error === "object") {
+        let errorMsg = "";
+        const rawErr = p.error || (p as any).err;
+        if (typeof rawErr === "string" && rawErr.trim()) {
+          errorMsg = rawErr.trim();
+        } else if (typeof rawErr?.error === "string" && rawErr.error.trim()) {
+          errorMsg = rawErr.error.trim();
+        } else if (typeof rawErr?.message === "string" && rawErr.message.trim()) {
+          errorMsg = rawErr.message.trim();
+        } else if (typeof rawErr?.data?.message === "string" && rawErr.data.message.trim()) {
+          errorMsg = rawErr.data.message.trim();
+        } else if (typeof rawErr?.data?.error === "string" && rawErr.data.error.trim()) {
+          errorMsg = rawErr.data.error.trim();
+        } else if (typeof (p as any).message === "string" && (p as any).message.trim()) {
+          errorMsg = (p as any).message.trim();
+        } else if (typeof rawErr?.cause === "string" && rawErr.cause.trim()) {
+          errorMsg = rawErr.cause.trim();
+        } else if (typeof (p as any).cause === "string" && (p as any).cause.trim()) {
+          errorMsg = (p as any).cause.trim();
+        } else if (rawErr && typeof rawErr === "object") {
           try {
-            errorMsg = JSON.stringify(p.error);
+            const str = JSON.stringify(rawErr);
+            if (str && str !== "{}" && str !== "[]") errorMsg = str;
           } catch {}
         }
+
+        // If error message is still generic or empty, inspect recent messages from OpenCode client
+        if (!errorMsg || errorMsg === "OpenCode session error") {
+          if (rec && ctx.supervisor.client) {
+            try {
+              const msgs = await ctx.supervisor.client.messages(sid, rec.directory);
+              if (Array.isArray(msgs)) {
+                for (let i = msgs.length - 1; i >= 0; i--) {
+                  const m = msgs[i];
+                  if (m.error) {
+                    errorMsg = typeof m.error === "string" ? m.error : m.error.message || JSON.stringify(m.error);
+                    break;
+                  }
+                  if (Array.isArray(m.parts)) {
+                    for (const pt of m.parts) {
+                      if (pt.type === "error" || pt.error) {
+                        errorMsg = typeof pt.error === "string" ? pt.error : pt.text || pt.error?.message || "Model execution error";
+                        break;
+                      }
+                      if (
+                        typeof pt.text === "string" &&
+                        /rate\s*limit|quota exceeded|out of tokens|429 too many|free usage limit|APICallError/i.test(pt.text)
+                      ) {
+                        errorMsg = pt.text;
+                        break;
+                      }
+                    }
+                  }
+                  if (errorMsg) break;
+                }
+              }
+            } catch {}
+          }
+        }
+        if (!errorMsg) errorMsg = "OpenCode session error";
         log(`housemates: session.error for ${key} (${sid}): ${errorMsg}`);
         if (rec) {
           rec.state = "error";

@@ -97,17 +97,23 @@ export async function handleSessionError(
   }
 
   let errorCategory = "Agent Execution Error";
-  if (/rate\s*limit|429/i.test(cleanError)) {
+  if (/free\s*usage\s*limit|usage\s*limit\s*reached/i.test(cleanError)) {
+    errorCategory = "Free Usage Limit Reached (Provider Quota)";
+  } else if (/rate\s*limit|429/i.test(cleanError)) {
     errorCategory = "Rate Limit Reached (HTTP 429)";
   } else if (/token|quota|credit|balance|exhaust/i.test(cleanError)) {
     errorCategory = "Out of Tokens / Quota Exceeded";
+  } else if (/ProviderModelNotFoundError|Model not found/i.test(cleanError)) {
+    errorCategory = "Model Not Found / Configuration Error";
   } else if (/timeout/i.test(cleanError)) {
     errorCategory = "Request Timeout";
   }
 
   let tip = "💡 Tip: Check if the model ID, provider, and credentials are valid in OpenCode. You can click 'Retry Hamon' to retry.";
-  if (errorCategory.includes("Rate Limit") || errorCategory.includes("Tokens")) {
-    tip = "💡 Tip: Provider rate limit or token quota exceeded. Switch models or wait a moment before retrying.";
+  if (errorCategory.includes("Free Usage Limit") || errorCategory.includes("Rate Limit") || errorCategory.includes("Quota") || errorCategory.includes("Tokens")) {
+    tip = "💡 Tip: Provider daily free tier quota or token rate limit reached. Switch housemates to another model/provider in the summon panel (e.g. Gemini, Groq, or OpenCode Go), or retry after the provider window resets.";
+  } else if (errorCategory.includes("Model Not Found")) {
+    tip = "💡 Tip: The model ID was not found by the provider. Please evict this housemate and re-summon with a valid model ID.";
   }
 
   ctx.announce(`⚠️ Problem with ${member.name} (${member.agent}): [${errorCategory}] ${cleanError}`);

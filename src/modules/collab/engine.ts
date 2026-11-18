@@ -178,6 +178,27 @@ export class CollabManager implements CollabContext {
     });
 
     if (isRushMode) {
+      // Set all builders to working immediately so they walk to office desks while Kuya decomposes
+      for (const m of resolvedMembers) {
+        const isBuilder = !m.isVerifier;
+        m.state = isBuilder ? "working" : "standby";
+        const rec = this.housemates.get(m.key);
+        if (rec) {
+          rec.state = isBuilder ? "working" : "standby";
+          rec.currentAction = isBuilder ? "Heading to desk for challenge..." : "On standby";
+        }
+        this.store.ingest({
+          harness: "opencode",
+          sessionId: m.sessionId,
+          type: "collab_step",
+          state: isBuilder ? "working" : "standby",
+          title: isBuilder
+            ? `[Rush Mode] ${m.name} [agent: ${m.agent}]`
+            : `[Lingguhang Hamon] ${m.name} Standby [agent: ${m.agent}]`,
+          directory: cwd,
+        });
+      }
+
       // ⚡ RUSH MODE: Kuya AI decomposes the task and dispatches all builders in parallel!
       const subtasks = await this.decomposeWithKuya(goal, cwd, builders, input.kuyaConfig);
       task.subtasks = subtasks;
@@ -191,13 +212,9 @@ export class CollabManager implements CollabContext {
         ts: Date.now(),
       });
 
-      // All builders work simultaneously at their desks
+      // Update titles with subtasks
       for (const m of resolvedMembers) {
         const isBuilder = !m.isVerifier;
-        m.state = isBuilder ? "working" : "standby";
-        const rec = this.housemates.get(m.key);
-        if (rec) rec.state = isBuilder ? "working" : "standby";
-
         const subtask = subtasks.find((s) => s.memberKey === m.key);
         this.store.ingest({
           harness: "opencode",
