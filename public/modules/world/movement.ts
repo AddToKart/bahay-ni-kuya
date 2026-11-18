@@ -1,6 +1,34 @@
 // Path-following movement for a single character.
 import type { Action, Facing } from "../../anim.js";
-import type { Point } from "../../nav.js";
+import type { NavGrid, Point } from "../../nav.js";
+
+/** Convert world coords to tile coords and compute an orthogonal A* path. */
+export function calculateAStarPath(
+  navGrid: NavGrid | null,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+): Point[] {
+  if (!navGrid) return [{ x: toX, y: toY }];
+  const startTx = Math.min(41, Math.max(0, Math.floor(fromX / 16)));
+  const startTy = Math.min(26, Math.max(0, Math.floor(fromY / 16)));
+  const goalTx = Math.min(41, Math.max(0, Math.floor(toX / 16)));
+  const goalTy = Math.min(26, Math.max(0, Math.floor(toY / 16)));
+
+  const tileSteps = navGrid.findPath(startTx, startTy, goalTx, goalTy);
+  if (tileSteps.length === 0) return [{ x: toX, y: toY }];
+
+  // Convert tile coords to world pixel waypoints (center of tile, feet at y+14)
+  const waypoints = tileSteps.map((p) => ({
+    x: p.x * 16 + 8,
+    y: p.y * 16 + 14,
+  }));
+
+  // Ensure last waypoint is exact target
+  waypoints[waypoints.length - 1] = { x: toX, y: toY };
+  return waypoints;
+}
 
 export const WALK_SPEED = 50; // px/s
 export const ARRIVE = 2; // px
