@@ -2,13 +2,18 @@
 
 The house is **OpenCode-exclusive**. There are no per-harness adapters: the server starts and
 supervises one headless `opencode serve` process, creates housemate sessions over its HTTP API,
-and reads the `/global/event` SSE stream.
+and reads the `/api/event` SSE stream.
+
+Requires **OpenCode 2.x** (verified on 2.5.1). 1.x is not supported. The server is started with a
+random `OPENCODE_PASSWORD`, stored in `%USERPROFILE%\.bahay-ni-kuya\opencode-state.json`.
 
 ## How events reach the house
 
 ```
 opencode serve (127.0.0.1:40051)
-        │  /global/event (SSE)
+        │  /api/event (SSE)
+        ▼
+src/modules/opencode/translate.ts  (2.x events → house events)
         ▼
 src/modules/opencode/client.ts  ──►  src/housemates.ts onEvent
         │                                   │
@@ -22,8 +27,10 @@ WebSocket /ws  ──►  public/main.ts reconcile  ──►  PixiJS house
   `harness: "opencode"`; anything else is `400 unknown harness`.
 - The server never creates a child session and never sends `parentID` (Rule 11). Native
   `task`-tool subagents are only observed and rendered as guests.
-- Permissions and questions are replied to on the **worktree-scoped** routes
-  (`/permission/{id}/reply?directory=…`, `/question/{id}/reply?directory=…`).
+- Permissions and questions are replied to on **session-scoped** routes
+  (`/api/session/{id}/permission/{requestID}/reply`, `/api/session/{id}/form/{formID}/reply`).
+  A form with several fields is asked one question at a time and submitted when all are answered.
+  Auto-approval replies `once`, so no lasting project rule is saved.
 
 ## MCP registration
 
@@ -32,10 +39,11 @@ WebSocket /ws  ──►  public/main.ts reconcile  ──►  PixiJS house
 ```json
 {
   "mcp": {
-    "bahay-ni-kuya": {
-      "type": "stdio",
-      "command": "bun",
-      "args": ["run", "<repo>/src/mcp.ts"]
+    "servers": {
+      "bahay-ni-kuya": {
+        "type": "local",
+        "command": ["bun", "run", "<repo>/src/mcp.ts"]
+      }
     }
   }
 }
@@ -62,8 +70,8 @@ event source.
 
 ## Session lifecycle
 
-- **Summon** → git worktree `kuya/<name>-<id>` (unless disabled) → `POST /session` with the
+- **Summon** → git worktree `kuya/<name>-<id>` (unless disabled) → `POST /api/session` with the
   chosen agent/model/permission rules → walk-in animation.
-- **Task** → `prompt_async` in the housemate's directory.
-- **Call** → optional `abort` then a chat prompt in the Confession Room.
-- **Evict** → `abort`, remove the registry entry, **keep** the worktree and branch.
+- **Task** → `POST /api/session/{id}/prompt`; the session already carries its directory.
+- **Call** → optional `interrupt` then a chat prompt in the Confession Room.
+- **Evict** → `interrupt`, remove the registry entry, **keep** the worktree and branch.

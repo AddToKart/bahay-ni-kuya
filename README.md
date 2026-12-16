@@ -82,7 +82,7 @@ bun test
 
 | Harness | Version | Headless Command | Worktree Mode | MCP Client | Config Path |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **opencode** | `1.18.35` | `opencode run "<prompt>" --format json` | Managed worktree | Native | `~/.config/opencode/opencode.json` |
+| **opencode** | `2.x` (verified `2.5.1`) | `opencode run --standalone --format json`, prompt on stdin | Managed worktree | Native | `~/.config/opencode/opencode.json` |
 
 The house is OpenCode-exclusive. The legacy Codex/Pi/OMP/Hermes adapters, scanner matchers,
 runner configs, hooks and MCP merges were removed in the `refactor-2-opencode-only` phase.

@@ -29,6 +29,7 @@ export async function getCompletedTurnResponse(
     for (let i = lastUserIndex + 1; i < msgs.length; i++) {
       const m = msgs[i];
       if (m.role === "assistant") {
+        if (m.turnOpen) return null;
         if (Array.isArray(m.parts)) {
           for (const p of m.parts) {
             if (p.type === "text" && typeof p.text === "string") {

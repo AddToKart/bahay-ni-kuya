@@ -47,18 +47,16 @@ export function mergeOpenCodeMcp(
   if (typeof parsed !== "object" || parsed === null) return { text: jsonText, action: "unchanged" };
 
   parsed.mcp = parsed.mcp || {};
-  const existing = parsed.mcp["bahay-ni-kuya"];
-  const currentEntry = {
-    type: "stdio",
-    command: "bun",
-    args: ["run", normalizedPath],
-  };
+  parsed.mcp.servers = parsed.mcp.servers || {};
+  const existing = parsed.mcp.servers["bahay-ni-kuya"];
+  const currentEntry = { type: "local", command: ["bun", "run", normalizedPath] };
 
-  if (existing && JSON.stringify(existing) === JSON.stringify(currentEntry)) {
+  if (!parsed.mcp["bahay-ni-kuya"] && JSON.stringify(existing) === JSON.stringify(currentEntry)) {
     return { text: jsonText, action: "unchanged" };
   }
 
-  parsed.mcp["bahay-ni-kuya"] = currentEntry;
+  delete parsed.mcp["bahay-ni-kuya"]; // 1.x location
+  parsed.mcp.servers["bahay-ni-kuya"] = currentEntry;
   return { text: `${JSON.stringify(parsed, null, 2)}\n`, action: "updated" };
 }
 
@@ -73,8 +71,10 @@ export function stripOpenCodeMcp(jsonText: string): { text: string; removed: boo
     return { text: jsonText, removed: false };
   }
 
-  if (parsed.mcp["bahay-ni-kuya"]) {
+  if (parsed.mcp["bahay-ni-kuya"] || parsed.mcp.servers?.["bahay-ni-kuya"]) {
     delete parsed.mcp["bahay-ni-kuya"];
+    delete parsed.mcp.servers?.["bahay-ni-kuya"];
+    if (parsed.mcp.servers && Object.keys(parsed.mcp.servers).length === 0) delete parsed.mcp.servers;
     if (Object.keys(parsed.mcp).length === 0) delete parsed.mcp;
     return { text: `${JSON.stringify(parsed, null, 2)}\n`, removed: true };
   }
@@ -138,11 +138,11 @@ function removeTracked(notes: Note[], abs: string, dryRun: boolean): void {
 }
 
 function installAll(notes: Note[], dryRun: boolean): void {
-  if (!existsSync(TARGETS.openCodeConfig)) {
-    notes.push({ action: "skipped", path: TARGETS.openCodeConfig, detail: "opencode config not found" });
+  if (!existsSync(dirname(TARGETS.openCodeConfig))) {
+    notes.push({ action: "skipped", path: TARGETS.openCodeConfig, detail: "opencode config folder not found" });
     return;
   }
-  const raw = readFileSync(TARGETS.openCodeConfig, "utf8");
+  const raw = existsSync(TARGETS.openCodeConfig) ? readFileSync(TARGETS.openCodeConfig, "utf8") : "{}";
   const result = mergeOpenCodeMcp(raw, repo("src", "mcp.ts"));
   if (result.action === "updated") {
     writeTracked(notes, TARGETS.openCodeConfig, Buffer.from(result.text, "utf8"), dryRun);

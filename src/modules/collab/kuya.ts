@@ -54,7 +54,7 @@ export async function decomposeWithKuya(
       const res: any = await Promise.race([
         promptPromise,
         new Promise((_, reject) =>
-          setTimeout(() => reject(new Error("Kuya decomposition timeout")), 15000),
+          setTimeout(() => reject(new Error("Kuya decomposition timeout")), 90_000),
         ),
       ]);
 

@@ -4,6 +4,7 @@
 // sessions). The server binds loopback only. `--pure` is intentionally NOT used: P3 found that
 // it did not prevent external plugins from loading, so it provides no isolation guarantee.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { OpenCodeClient } from "./client.ts";
@@ -19,6 +20,7 @@ interface ServerState {
   port: number;
   pid: number;
   startedAt: number;
+  password?: string;
 }
 
 export class OpenCodeSupervisor {
@@ -27,6 +29,8 @@ export class OpenCodeSupervisor {
   readonly port: number;
   private logs: string[] = [];
   private starting: Promise<OpenCodeClient> | null = null;
+  /** The 2.x server requires one. Kept in the state file so a restarted house can adopt it. */
+  private password = randomBytes(24).toString("hex");
 
   constructor(port = DEFAULT_PORT) {
     this.port = port;
@@ -65,7 +69,7 @@ export class OpenCodeSupervisor {
         return;
       }
       if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true });
-      writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), "utf8");
+      writeFileSync(STATE_PATH, JSON.stringify(state, null, 2), { encoding: "utf8", mode: 0o600 });
     } catch {
       /* state file is best effort */
     }
@@ -87,8 +91,9 @@ export class OpenCodeSupervisor {
 
     // Adopt a live managed server from a previous house process (same port).
     if (state && state.port === this.port && isAlive(state.pid)) {
-      const candidate = new OpenCodeClient(this.port);
+      const candidate = new OpenCodeClient(this.port, state.password);
       if (await candidate.health()) {
+        if (state.password) this.password = state.password;
         this.clientInstance = candidate;
         log(`opencode: adopted managed server pid ${state.pid} on port ${this.port}`);
         return candidate;
@@ -108,25 +113,24 @@ export class OpenCodeSupervisor {
         String(this.port),
         "--hostname",
         "127.0.0.1",
-        "--print-logs",
         "--log-level",
-        "INFO",
+        "info",
       ],
       {
         cwd: process.cwd(),
-        env: { ...process.env },
+        env: { ...process.env, OPENCODE_PASSWORD: this.password },
         stdout: "pipe",
         stderr: "pipe",
       },
     );
     this.process = proc;
-    this.writeState({ port: this.port, pid: proc.pid, startedAt: Date.now() });
+    this.writeState({ port: this.port, pid: proc.pid, startedAt: Date.now(), password: this.password });
     log(`opencode: starting managed server on 127.0.0.1:${this.port} (pid ${proc.pid})`);
 
     void this.pump(proc.stdout);
     void this.pump(proc.stderr);
 
-    const client = new OpenCodeClient(this.port);
+    const client = new OpenCodeClient(this.port, this.password);
     const deadline = Date.now() + 20_000;
     while (Date.now() < deadline) {
       if (await client.health()) {
@@ -141,7 +145,7 @@ export class OpenCodeSupervisor {
 
     killTree(proc.pid);
     this.writeState(null);
-    throw new Error(`opencode server did not become healthy on port ${this.port}`);
+    throw new Error(`opencode server did not become healthy on port ${this.port} (OpenCode 2.x is required)`);
   }
 
   private async pump(stream: ReadableStream<Uint8Array> | null): Promise<void> {

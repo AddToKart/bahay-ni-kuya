@@ -80,7 +80,7 @@ export class Dispatcher {
 
   completeExternalTask(id: string, exitCode = 0): void {
     const record = this.tasks.get(id);
-    if (!record) return;
+    if (!record || record.status === "canceled") return;
     record.status = exitCode === 0 ? "done" : "failed";
     record.exitCode = exitCode;
     record.completedAt = Date.now();

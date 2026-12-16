@@ -114,14 +114,14 @@ export async function answerQuestion(
       : /no|hindi|reject|deny|huwag/.test(text)
         ? "reject"
         : "once";
-    ok = await client.replyPermission(route.requestId, reply, route.directory);
+    ok = await client.replyPermission(route.requestId, reply, route.sessionId);
   } else {
     const labels = route.options ?? [];
     const value =
       typeof answer.option === "number" && labels[answer.option]
         ? labels[answer.option]
         : (answer.text ?? "");
-    ok = await client.replyQuestion(route.requestId, [[value]], route.directory);
+    ok = await client.replyQuestion(route.requestId, [[value]], route.sessionId);
   }
 
   if (ok) {

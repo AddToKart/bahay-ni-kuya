@@ -283,7 +283,8 @@ describe("Phase 2 — PBB states and events", () => {
         metadata: { command: "dir" },
       },
     });
-    expect(repliedPermission).toBe("always");
+    // "once": "always" would save a lasting rule in the project.
+    expect(repliedPermission).toBe("once");
     expect(store.snapshot(Date.now()).questions.length).toBe(0);
 
     // Housemate remains called until explicit dismiss

@@ -2,7 +2,7 @@
   "runners": {
     "opencode": {
       "command": "opencode",
-      "args": ["run", "--format", "json"],
+      "args": ["run", "--standalone", "--format", "json"],
       "env": {}
     }
   },

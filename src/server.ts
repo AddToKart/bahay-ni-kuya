@@ -160,6 +160,8 @@ try {
     port: PORT,
     hostname: HOST,
     maxRequestBodySize: 64 * 1024,
+    // The first OpenCode request waits for the server to start and load its catalog.
+    idleTimeout: 180,
     async fetch(req, srv) {
       const url = new URL(req.url);
 

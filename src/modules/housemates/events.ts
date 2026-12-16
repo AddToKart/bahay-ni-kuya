@@ -77,7 +77,12 @@ export async function handleEvent(
           break;
         }
         if (status.type === "busy") {
-          if (rec) rec.state = "working";
+          if (rec) {
+            rec.state = "working";
+            // A new turn supersedes whatever the previous one failed with.
+            delete rec.lastError;
+            delete rec.errorTimestamp;
+          }
           ctx.state.activeTurns.add(key);
           ctx.store.ingest({
             harness: HARNESS,
@@ -110,13 +115,16 @@ export async function handleEvent(
             status.type === "error" ||
             status.type === "failed" ||
             /rate\s*limit|429|quota|token|credit/i.test(errorMsg);
+          // OpenCode retries transient failures itself; that is progress, not an error.
+          if (!isHardError) {
+            if (rec) rec.currentAction = `Retrying: ${errorMsg.slice(0, 60)}`;
+            break;
+          }
           if (rec) {
             rec.lastError = errorMsg;
             rec.errorTimestamp = Date.now();
-            if (isHardError) {
-              rec.state = "error";
-              rec.currentAction = `Error: ${errorMsg.slice(0, 60)}`;
-            }
+            rec.state = "error";
+            rec.currentAction = `Error: ${errorMsg.slice(0, 60)}`;
           }
           ctx.store.ingest({
             harness: HARNESS,
@@ -124,7 +132,7 @@ export async function handleEvent(
             sessionId: sid,
             error: errorMsg,
           });
-          if (isHardError && ctx.onSessionError) {
+          if (ctx.onSessionError) {
             void ctx.onSessionError(sid, errorMsg);
           }
         }
@@ -240,6 +248,9 @@ export async function handleEvent(
         }
         if (!errorMsg) errorMsg = "OpenCode session error";
         log(`housemates: session.error for ${key} (${sid}): ${errorMsg}`);
+        // A failed turn emits no idle event, so release its turn slot here.
+        if (key) ctx.state.activeTurns.delete(key);
+        drainQueue(ctx);
         if (rec) {
           rec.state = "error";
           rec.lastError = errorMsg;
@@ -452,7 +463,9 @@ export async function handleEvent(
     case "permission.asked": {
       const id = typeof p.id === "string" ? p.id : "";
       const sid = typeof p.sessionID === "string" ? p.sessionID : "";
-      const key = ctx.state.sessionToKey.get(sid);
+      // A subagent's request belongs to its host housemate but is answered on the child session.
+      const hostSid = ctx.state.guestHost.get(sid) ?? sid;
+      const key = ctx.state.sessionToKey.get(hostSid);
       if (!id || !key) break;
       const rec = ctx.state.recs.get(key);
       if (
@@ -464,12 +477,14 @@ export async function handleEvent(
         const client = ctx.supervisor.client;
         if (client) {
           void client
-            .replyPermission(id, "always", rec.directory)
+            // "always" would save a lasting project rule, so approve each request once.
+            .replyPermission(id, "once", sid)
             .catch(() => {});
           break;
         }
       }
       const meta = p.metadata as { command?: string } | undefined;
+      // Shown and queued under the host so the guest is not promoted to a housemate.
       const text = meta?.command
         ? `Bash: ${meta.command}`
         : `Permission: ${String(p.permission ?? "request")}`;
@@ -482,7 +497,7 @@ export async function handleEvent(
       ctx.store.ingest({
         harness: HARNESS,
         type: "question_asked",
-        sessionId: sid,
+        sessionId: hostSid,
         housemateKey: key,
         id,
         kind: "permission",
@@ -494,7 +509,8 @@ export async function handleEvent(
     case "question.asked": {
       const id = typeof p.id === "string" ? p.id : "";
       const sid = typeof p.sessionID === "string" ? p.sessionID : "";
-      const key = ctx.state.sessionToKey.get(sid);
+      const hostSid = ctx.state.guestHost.get(sid) ?? sid;
+      const key = ctx.state.sessionToKey.get(hostSid);
       if (!id || !key) break;
       const questions = Array.isArray(p.questions) ? p.questions : [];
       const first = questions[0] as
@@ -514,7 +530,7 @@ export async function handleEvent(
       ctx.store.ingest({
         harness: HARNESS,
         type: "question_asked",
-        sessionId: sid,
+        sessionId: hostSid,
         housemateKey: key,
         id,
         kind: options.length > 0 ? "choice" : "text",

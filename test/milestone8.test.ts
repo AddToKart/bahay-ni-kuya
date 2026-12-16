@@ -104,10 +104,9 @@ describe("Milestone 8: MCP Harness Installer & Uninstaller", () => {
     const merged = mergeOpenCodeMcp(initialJson, mcpPath);
     expect(merged.action).toBe("updated");
     const parsed = JSON.parse(merged.text);
-    expect(parsed.mcp["bahay-ni-kuya"]).toEqual({
-      type: "stdio",
-      command: "bun",
-      args: ["run", mcpPath],
+    expect(parsed.mcp.servers["bahay-ni-kuya"]).toEqual({
+      type: "local",
+      command: ["bun", "run", mcpPath],
     });
 
     // Idempotent: re-merging should result in unchanged

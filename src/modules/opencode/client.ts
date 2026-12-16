@@ -1,18 +1,25 @@
-// Typed HTTP client for the opencode headless server (verified routes, P3 findings).
+// Typed HTTP client for the opencode 2.x headless server (`opencode serve`), verified against
+// 2.5.1. Every route is under /api and needs Basic auth. 1.x servers are not supported.
 //
-// Verified against opencode 1.18.35:
-//   POST /session?directory=…            create session {title?, agent?, model{id,providerID,variant?}, parentID?}
-//   POST /session/{id}/message           prompt (blocking) {model{providerID,modelID}, agent, variant, parts[]}
-//   POST /session/{id}/prompt_async      prompt (non-blocking)
-//   POST /session/{id}/abort
-//   GET  /event                          SSE stream
-//   GET  /permission                     pending permission requests
-//   POST /permission/{id}/reply          {reply: once|always|reject, message?}
-//   GET  /question                       pending question requests
-//   POST /question/{id}/reply            {answers: [[labels]]}
-//   GET  /agent, /provider, /session, /session/{id}/children
+//   POST /api/session                     create {title, agent, model, location, permissions}
+//   POST /api/session/{id}/prompt         queue a prompt {text}; agent/model belong to the session
+//   POST /api/session/{id}/interrupt
+//   GET  /api/session/{id}/message
+//   POST /api/session/{id}/permission/{requestID}/reply   {decision: once|always|reject}
+//   GET  /api/session/{id}/form/{formID}  and POST …/reply {answer}
+//   GET  /api/agent, /api/model, /api/provider
+//   GET  /api/event                       SSE stream
 //
 // The client NEVER sends parentID (Rule 11).
+import {
+  createEventTranslator,
+  fieldValue,
+  translateMessages,
+  type FormField,
+  type OpenCodeEvent,
+} from "./translate.ts";
+
+export type { OpenCodeEvent };
 
 export interface OpenCodeTokens {
   input: number;
@@ -41,12 +48,6 @@ export interface OpenCodeModelOption {
   modelName: string;
 }
 
-export interface OpenCodeEvent {
-  id: string;
-  type: string;
-  properties: Record<string, unknown>;
-}
-
 export interface PromptInput {
   message: string;
   agent?: string;
@@ -54,10 +55,17 @@ export interface PromptInput {
 }
 
 const USERNAME = "opencode";
+const TURN_TIMEOUT_MS = 10 * 60_000;
+/** Agents and models load shortly after the server starts, so an empty list is retried. */
+const CATALOG_WAIT_MS = 15_000;
+
+/** 2.x renamed some permissions; the house keeps its own names. */
+const PERMISSION_NAMES: Record<string, string> = { bash: "shell" };
 
 export class OpenCodeClient {
   readonly baseUrl: string;
   private password?: string;
+  private formAnswers = new Map<string, Record<string, unknown>>();
 
   constructor(port: number, password?: string) {
     this.baseUrl = `http://127.0.0.1:${port}`;
@@ -73,19 +81,32 @@ export class OpenCodeClient {
     return headers;
   }
 
-  private url(path: string, directory?: string): string {
-    const base = `${this.baseUrl}${path}`;
-    if (!directory) return base;
-    return `${base}?directory=${encodeURIComponent(directory)}`;
+  private async request(path: string, body?: unknown): Promise<Response> {
+    return fetch(`${this.baseUrl}${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: this.headers(body !== undefined),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   }
 
+  private async data<T>(path: string, what: string, body?: unknown): Promise<T> {
+    const res = await this.request(path, body);
+    if (!res.ok) throw new Error(`${what} failed: HTTP ${res.status} ${await res.text()}`);
+    return ((await res.json()) as { data: T }).data;
+  }
+
+  private located(path: string, directory: string): string {
+    return `${path}?location%5Bdirectory%5D=${encodeURIComponent(directory)}`;
+  }
+
+  /** True only for a 2.x server that accepts our password (1.x answers this with HTML). */
   async health(): Promise<boolean> {
     try {
-      const res = await fetch(`${this.baseUrl}/global/health`, {
+      const res = await fetch(`${this.baseUrl}/api/session?limit=1`, {
         headers: this.headers(),
         signal: AbortSignal.timeout(2000),
       });
-      return res.ok;
+      return res.ok && (res.headers.get("content-type") ?? "").includes("json");
     } catch {
       return false;
     }
@@ -98,144 +119,151 @@ export class OpenCodeClient {
     model?: { id: string; providerID: string; variant?: string };
     permission?: Array<{ permission: string; pattern: string; action: "ask" | "allow" | "deny" }>;
   }): Promise<OpenCodeSession> {
-    const res = await fetch(this.url("/session", input.directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: JSON.stringify({
-        title: input.title,
-        ...(input.agent ? { agent: input.agent } : {}),
-        ...(input.model ? { model: input.model } : {}),
-        ...(input.permission ? { permission: input.permission } : {}),
-      }),
+    return this.data<OpenCodeSession>("/api/session", "session create", {
+      title: input.title,
+      location: { directory: input.directory },
+      ...(input.agent ? { agent: input.agent } : {}),
+      ...(input.model ? { model: input.model } : {}),
+      ...(input.permission
+        ? {
+            permissions: input.permission.map((rule) => ({
+              action: PERMISSION_NAMES[rule.permission] ?? rule.permission,
+              resource: rule.pattern,
+              effect: rule.action,
+            })),
+          }
+        : {}),
     });
-    if (!res.ok) throw new Error(`session create failed: HTTP ${res.status} ${await res.text()}`);
-    return (await res.json()) as OpenCodeSession;
   }
 
-  async promptAsync(sessionId: string, directory: string, input: PromptInput): Promise<void> {
-    const res = await fetch(this.url(`/session/${sessionId}/prompt_async`, directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: JSON.stringify({
-        ...(input.agent ? { agent: input.agent } : {}),
-        ...(input.model ? { model: { providerID: input.model.providerID, modelID: input.model.modelID } } : {}),
-        ...(input.model?.variant ? { variant: input.model.variant } : {}),
-        parts: [{ type: "text", text: input.message }],
-      }),
+  /** Queue a prompt and return its message id. */
+  async promptAsync(sessionId: string, _directory: string, input: PromptInput): Promise<string> {
+    const queued = await this.data<{ id: string }>(`/api/session/${sessionId}/prompt`, "prompt", {
+      text: input.message,
     });
-    if (!res.ok) throw new Error(`prompt failed: HTTP ${res.status} ${await res.text()}`);
+    return queued.id;
   }
 
-  /** Blocking prompt: resolves when the turn completes. */
-  async prompt(sessionId: string, directory: string, input: PromptInput): Promise<unknown> {
-    const res = await fetch(this.url(`/session/${sessionId}/message`, directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: JSON.stringify({
-        ...(input.agent ? { agent: input.agent } : {}),
-        ...(input.model ? { model: { providerID: input.model.providerID, modelID: input.model.modelID } } : {}),
-        ...(input.model?.variant ? { variant: input.model.variant } : {}),
-        parts: [{ type: "text", text: input.message }],
-      }),
-    });
-    if (!res.ok) throw new Error(`prompt failed: HTTP ${res.status} ${await res.text()}`);
-    return res.json();
-  }
-
-  async abort(sessionId: string, directory: string): Promise<boolean> {
-    const res = await fetch(this.url(`/session/${sessionId}/abort`, directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: "{}",
-    });
-    if (!res.ok) return false;
-    return (await res.json()) === true;
-  }
-
-  async replyPermission(requestId: string, reply: "once" | "always" | "reject", directory?: string): Promise<boolean> {
-    const res = await fetch(this.url(`/permission/${requestId}/reply`, directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: JSON.stringify({ reply }),
-    });
-    return res.ok;
-  }
-
-  async replyQuestion(requestId: string, answers: string[][], directory?: string): Promise<boolean> {
-    const res = await fetch(this.url(`/question/${requestId}/reply`, directory), {
-      method: "POST",
-      headers: this.headers(true),
-      body: JSON.stringify({ answers }),
-    });
-    return res.ok;
-  }
-
-  async getSession(sessionId: string, directory: string): Promise<OpenCodeSession | null> {
-    try {
-      const res = await fetch(this.url(`/session/${sessionId}`, directory), { headers: this.headers() });
-      if (!res.ok) return null;
-      return (await res.json()) as OpenCodeSession;
-    } catch {
-      return null;
-    }
-  }
-
-  async messages(sessionId: string, directory: string): Promise<any[]> {
-    try {
-      const res = await fetch(this.url(`/session/${sessionId}/message`, directory), { headers: this.headers() });
-      if (!res.ok) return [];
-      return (await res.json()) as any[];
-    } catch {
-      return [];
-    }
-  }
-
-  async children(sessionId: string, directory: string): Promise<OpenCodeSession[]> {
-    try {
-      const res = await fetch(this.url(`/session/${sessionId}/children`, directory), { headers: this.headers() });
-      if (!res.ok) return [];
-      return (await res.json()) as OpenCodeSession[];
-    } catch {
-      return [];
-    }
-  }
-
-  async agents(directory?: string): Promise<Array<{ name: string; mode: string; native: boolean }>> {
-    const res = await fetch(this.url("/agent", directory), { headers: this.headers() });
-    if (!res.ok) throw new Error(`agents failed: HTTP ${res.status}`);
-    const all = (await res.json()) as Array<{ name: string; mode: string; native: boolean }>;
-    return all.map((a) => ({ name: a.name, mode: a.mode, native: a.native }));
-  }
-
-  async models(): Promise<OpenCodeModelOption[]> {
-    const res = await fetch(this.url("/provider"), { headers: this.headers() });
-    if (!res.ok) throw new Error(`providers failed: HTTP ${res.status}`);
-    const data = (await res.json()) as {
-      connected?: string[];
-      all?: Array<{ id: string; name?: string; models: Record<string, { name?: string }> }>;
-    };
-    const connected = new Set(data.connected ?? []);
-    const out: OpenCodeModelOption[] = [];
-    for (const provider of data.all ?? []) {
-      if (!connected.has(provider.id)) continue;
-      for (const [modelID, model] of Object.entries(provider.models ?? {})) {
-        out.push({
-          providerID: provider.id,
-          providerName: provider.name ?? provider.id,
-          modelID,
-          modelName: model.name ?? modelID,
-        });
+  /** Blocking prompt: resolves with the reply text when the turn completes. */
+  async prompt(sessionId: string, directory: string, input: PromptInput): Promise<{
+    role: "assistant";
+    parts: Array<{ type: "text"; text: string }>;
+  }> {
+    const promptId = await this.promptAsync(sessionId, directory, input);
+    const deadline = Date.now() + TURN_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await Bun.sleep(500);
+      const messages = await this.rawMessages(sessionId);
+      const start = messages.findIndex((m) => m.id === promptId);
+      if (start < 0) continue;
+      const turn = messages.slice(start + 1);
+      const end = turn.findIndex((m) => m.type === "idle");
+      if (end < 0) continue;
+      if (turn[end].outcome === "failed") {
+        throw new Error(turn[end].error?.message ?? "turn failed");
       }
+      const parts = turn
+        .slice(0, end)
+        .flatMap((m) => (m.type === "assistant" ? m.content : []))
+        .filter((c: any) => c.type === "text" && c.text)
+        .map((c: any) => ({ type: "text" as const, text: c.text }));
+      return { role: "assistant", parts };
     }
-    return out;
+    throw new Error("prompt timed out");
+  }
+
+  async abort(sessionId: string, _directory: string): Promise<boolean> {
+    return (await this.request(`/api/session/${sessionId}/interrupt`, {})).ok;
+  }
+
+  async replyPermission(requestId: string, reply: "once" | "always" | "reject", sessionId: string): Promise<boolean> {
+    const res = await this.request(`/api/session/${sessionId}/permission/${requestId}/reply`, {
+      decision: reply,
+    });
+    return res.ok;
+  }
+
+  /** `requestId` is one form field; the form is submitted once every field has an answer. */
+  async replyQuestion(requestId: string, answers: string[][], sessionId: string): Promise<boolean> {
+    const [formId, index] = requestId.split(":");
+    const path = `/api/session/${sessionId}/form/${formId}`;
+    const form = await this.data<{ fields: FormField[] }>(path, "form lookup");
+    const fields = form.fields.filter((f) => !f.hidden);
+    const field = fields[Number(index)];
+    if (!field) return false;
+
+    const answer = this.formAnswers.get(formId) ?? {};
+    answer[field.key] = fieldValue(field, answers[0] ?? []);
+    this.formAnswers.set(formId, answer);
+    if (fields.some((f) => !(f.key in answer))) return true;
+
+    const res = await this.request(`${path}/reply`, { answer });
+    if (res.ok) this.formAnswers.delete(formId);
+    return res.ok;
+  }
+
+  /** The newest messages of a session in 2.x form, oldest first. */
+  private async rawMessages(sessionId: string): Promise<any[]> {
+    const newest = await this.data<any[]>(
+      `/api/session/${sessionId}/message?order=desc&limit=200`,
+      "messages",
+    );
+    return newest.reverse();
+  }
+
+  async messages(sessionId: string, _directory: string): Promise<any[]> {
+    try {
+      return translateMessages(await this.rawMessages(sessionId));
+    } catch {
+      return [];
+    }
+  }
+
+  private async catalog<T>(path: string, what: string): Promise<T[]> {
+    const deadline = Date.now() + CATALOG_WAIT_MS;
+    for (;;) {
+      const items = await this.data<T[]>(path, what);
+      if (items.length > 0 || Date.now() > deadline) return items;
+      await Bun.sleep(500);
+    }
+  }
+
+  /** `name` is the agent id, which is what session creation expects. */
+  async agents(directory = process.cwd()): Promise<Array<{ name: string; mode: string }>> {
+    const all = await this.catalog<{ id: string; mode: string; hidden: boolean }>(
+      this.located("/api/agent", directory),
+      "agents",
+    );
+    return all.filter((a) => !a.hidden).map((a) => ({ name: a.id, mode: a.mode }));
+  }
+
+  async models(directory = process.cwd()): Promise<OpenCodeModelOption[]> {
+    const models = await this.catalog<{ id: string; providerID: string; name: string; enabled: boolean }>(
+      this.located("/api/model", directory),
+      "models",
+    );
+    const providers = await this.data<Array<{ id: string; name: string }>>(
+      this.located("/api/provider", directory),
+      "providers",
+    );
+    const names = new Map(providers.map((p) => [p.id, p.name]));
+    return models
+      .filter((m) => m.enabled)
+      .map((m) => ({
+        providerID: m.providerID,
+        providerName: names.get(m.providerID) ?? m.providerID,
+        modelID: m.id,
+        modelName: m.name,
+      }));
   }
 
   /** Stream all events; reconnects with backoff until the signal aborts. */
   async streamEvents(onEvent: (event: OpenCodeEvent) => void, signal: AbortSignal): Promise<void> {
+    const translate = createEventTranslator();
     let backoff = 1000;
     while (!signal.aborted) {
       try {
-        const res = await fetch(`${this.baseUrl}/global/event`, { headers: this.headers(), signal });
+        const res = await fetch(`${this.baseUrl}/api/event`, { headers: this.headers(), signal });
         if (!res.ok || !res.body) throw new Error(`event stream HTTP ${res.status}`);
         backoff = 1000;
         const reader = res.body.getReader();
@@ -251,12 +279,7 @@ export class OpenCodeClient {
             const dataLine = chunk.split("\n").find((line) => line.startsWith("data: "));
             if (!dataLine) continue;
             try {
-              const parsed = JSON.parse(dataLine.slice(6)) as {
-                payload?: OpenCodeEvent;
-                type?: string;
-              };
-              const event = parsed.payload && typeof parsed.payload.type === "string" ? parsed.payload : (parsed as OpenCodeEvent);
-              onEvent(event);
+              for (const event of translate(JSON.parse(dataLine.slice(6)))) onEvent(event);
             } catch {
               /* malformed event: ignore */
             }
