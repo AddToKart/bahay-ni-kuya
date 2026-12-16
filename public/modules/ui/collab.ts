@@ -1,5 +1,6 @@
 // Lingguhang Hamon create dialog: member roster, roles, rush mode and Kuya meta-orchestrator picker.
 
+import { escapeHtml } from "./escape.js";
 import type { ConsoleLinks, HousemateRow } from "./api.js";
 
 export class CollabPanel {
@@ -176,7 +177,7 @@ export class CollabPanel {
 
       const isVerifier = /test|qa|review|eval|check|audit/i.test(h.agent || "");
       const nameSpan = document.createElement("span");
-      nameSpan.innerHTML = `<strong>🦫 ${h.name}</strong> <span style="opacity:0.75; font-size:11px;">[agent: <code>${h.agent}</code>]</span>`;
+      nameSpan.innerHTML = `<strong>🦫 ${escapeHtml(h.name)}</strong> <span style="opacity:0.75; font-size:11px;">[agent: <code>${escapeHtml(h.agent)}</code>]</span>`;
 
       left.append(checkbox, nameSpan);
 
@@ -184,8 +185,8 @@ export class CollabPanel {
       roleSelect.className = "collab-member-role";
       roleSelect.dataset.key = h.key;
       roleSelect.innerHTML = `
-        <option value="builder" ${!isVerifier ? "selected" : ""}>🔨 Builder (${h.agent})</option>
-        <option value="verifier" ${isVerifier ? "selected" : ""}>🔍 Verifier (${h.agent})</option>
+        <option value="builder" ${!isVerifier ? "selected" : ""}>🔨 Builder (${escapeHtml(h.agent)})</option>
+        <option value="verifier" ${isVerifier ? "selected" : ""}>🔍 Verifier (${escapeHtml(h.agent)})</option>
       `;
       roleSelect.style.fontSize = "11px";
       roleSelect.style.padding = "2px 6px";

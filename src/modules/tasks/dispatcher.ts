@@ -1,10 +1,11 @@
 // Headless task dispatcher and runner engine for Bahay ni Kuya
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Harness } from "../../types";
 import { Store } from "../../store";
+import { killTree } from "../../core/procutil";
 import runnersConfig from "../../../config/runners.json";
 
 export type TaskStatus = "queued" | "running" | "done" | "failed" | "canceled";
@@ -41,11 +42,15 @@ export class Dispatcher {
   private store: Store;
   private taskCounter = 1;
   private runners: Record<string, RunnerConfig>;
+  private baseCommits = new Map<string, string>();
   onCancel?: (taskId: string) => void;
 
-  constructor(store: Store) {
+  constructor(
+    store: Store,
+    runners = runnersConfig.runners as Record<string, RunnerConfig>,
+  ) {
     this.store = store;
-    this.runners = runnersConfig.runners as Record<string, RunnerConfig>;
+    this.runners = runners;
   }
 
   getTasks(): TaskRecord[] {
@@ -89,10 +94,8 @@ export class Dispatcher {
     depth = 0,
     parentTaskId?: string,
   ): TaskRecord {
-    // Guard against delegation loops
-    if (callerHarness && callerHarness.toLowerCase() === harness.toLowerCase()) {
-      throw new Error(`Delegation loop detected: harness '${harness}' cannot delegate tasks to itself`);
-    }
+    // Guard against delegation loops. The house is OpenCode-only, so OpenCode delegating to
+    // OpenCode is expected; depth is what bounds recursion.
     if (depth >= 2) {
       throw new Error("Delegation depth limit reached: maximum allowed delegation depth is 2 levels");
     }
@@ -129,87 +132,66 @@ export class Dispatcher {
     return record;
   }
 
-  private async isGitRepo(dir: string): Promise<boolean> {
+  private async git(dir: string, args: string[]): Promise<{ ok: boolean; out: string; err: string }> {
     try {
-      const proc = Bun.spawn(["git", "rev-parse", "--is-inside-work-tree"], {
-        cwd: dir,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      const code = await proc.exited;
-      return code === 0;
-    } catch {
-      return false;
+      const proc = Bun.spawn(["git", ...args], { cwd: dir, stdout: "pipe", stderr: "pipe" });
+      const [out, err, code] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
+      return { ok: code === 0, out: out.trim(), err: err.trim() };
+    } catch (error) {
+      return { ok: false, out: "", err: String(error) };
     }
   }
 
+  /** Isolate the task in a worktree. Throws rather than running in the main tree of a git repo. */
   private async setupWorktree(record: TaskRecord): Promise<void> {
-    const isGit = await this.isGitRepo(record.cwd);
-    if (!isGit) return;
+    const inside = await this.git(record.cwd, ["rev-parse", "--is-inside-work-tree"]);
+    if (!inside.ok) return;
 
-    try {
-      const branch = `kuya/${record.harness}-${record.id}`;
-      const worktreeBase = join(record.cwd, ".kuya-worktrees");
-      if (!existsSync(worktreeBase)) mkdirSync(worktreeBase, { recursive: true });
-      const worktreeDir = join(worktreeBase, record.id);
+    const head = await this.git(record.cwd, ["rev-parse", "HEAD"]);
+    const branch = `kuya/${record.harness}-${record.id}`;
+    const worktreeBase = join(record.cwd, ".kuya-worktrees");
+    if (!existsSync(worktreeBase)) mkdirSync(worktreeBase, { recursive: true });
+    const worktreeDir = join(worktreeBase, record.id);
 
-      const addProc = Bun.spawn(["git", "worktree", "add", "-b", branch, worktreeDir, "HEAD"], {
-        cwd: record.cwd,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      const addCode = await addProc.exited;
-      if (addCode === 0) {
-        record.worktreeDir = worktreeDir;
-        record.branch = branch;
-      }
-    } catch {
-      // Fallback: run directly in cwd
+    const add = await this.git(record.cwd, ["worktree", "add", "-b", branch, worktreeDir, "HEAD"]);
+    if (!head.ok || !add.ok) {
+      throw new Error(`could not create an isolated worktree: ${add.err || head.err}`);
     }
+    record.worktreeDir = worktreeDir;
+    record.branch = branch;
+    this.baseCommits.set(record.id, head.out);
   }
 
+  /**
+   * Remove the worktree only when the task left nothing behind. Uncommitted files, new commits
+   * or any git failure keep both the worktree and its branch.
+   */
   private async cleanupWorktree(record: TaskRecord): Promise<void> {
-    if (!record.worktreeDir) return;
+    const dir = record.worktreeDir;
+    const base = this.baseCommits.get(record.id);
+    if (!dir || !base) return;
 
-    try {
-      // 1. Collect git diff stat
-      const diffProc = Bun.spawn(["git", "diff", "--stat"], {
-        cwd: record.worktreeDir,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      const diffText = await new Response(diffProc.stdout).text();
-      record.diffStat = diffText.trim();
-    } catch {
-      /* ignore */
+    const status = await this.git(dir, ["status", "--porcelain", "--untracked-files=all"]);
+    const head = await this.git(dir, ["rev-parse", "HEAD"]);
+    const unchanged = status.ok && head.ok && status.out === "" && head.out === base;
+
+    if (!unchanged) {
+      const stat = await this.git(dir, ["diff", "--stat", base]);
+      const untracked = status.out.split("\n").filter((line) => line.startsWith("??"));
+      record.diffStat = [stat.out, ...untracked].filter(Boolean).join("\n");
+      return;
     }
 
-    try {
-      // 2. Remove worktree
-      const rmProc = Bun.spawn(["git", "worktree", "remove", "--force", record.worktreeDir], {
-        cwd: record.cwd,
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      await rmProc.exited;
-
-      // 3. Delete branch
-      if (record.branch) {
-        const brProc = Bun.spawn(["git", "branch", "-D", record.branch], {
-          cwd: record.cwd,
-          stdout: "pipe",
-          stderr: "pipe",
-        });
-        await brProc.exited;
-      }
-    } catch {
-      // Ensure directory is cleaned
-      try {
-        if (existsSync(record.worktreeDir)) rmSync(record.worktreeDir, { recursive: true, force: true });
-      } catch {
-        /* ignore */
-      }
-    }
+    const removed = await this.git(record.cwd, ["worktree", "remove", dir]);
+    if (!removed.ok) return;
+    if (record.branch) await this.git(record.cwd, ["branch", "-d", record.branch]);
+    record.worktreeDir = undefined;
+    record.branch = undefined;
+    this.baseCommits.delete(record.id);
   }
 
   private async runTask(record: TaskRecord): Promise<void> {
@@ -218,29 +200,30 @@ export class Dispatcher {
     record.status = "running";
     record.startedAt = Date.now();
 
-    await this.setupWorktree(record);
-    const executionDir = record.worktreeDir || record.cwd;
-
-    const runner = this.runners[record.harness] || {
-      command: record.harness,
-      args: ["{prompt}"],
-      env: {},
-    };
-
-    // Format args: replace {prompt} with prompt string
-    const cmdArgs = runner.args.map((arg) => (arg === "{prompt}" ? record.prompt : arg));
-
-    // Emit working state & tool activity
-    this.store.ingest({
-      harness: record.harness,
-      sessionId: record.id,
-      type: "tool",
-      tool: runner.command,
-      directory: executionDir,
-    });
-
     try {
-      const child = spawn(runner.command, cmdArgs, {
+      const runner = this.runners[record.harness];
+      if (!runner) throw new Error(`no runner configured for ${record.harness}`);
+
+      await this.setupWorktree(record);
+      // cancelTask may have run while git was working.
+      if ((record.status as TaskStatus) === "canceled") {
+        await this.cleanupWorktree(record);
+        return;
+      }
+      const executionDir = record.worktreeDir || record.cwd;
+
+      // Emit working state & tool activity
+      this.store.ingest({
+        harness: record.harness,
+        sessionId: record.id,
+        type: "tool",
+        tool: runner.command,
+        directory: executionDir,
+      });
+
+      // The prompt goes through stdin, never argv: Windows needs a shell to launch .cmd shims,
+      // and that shell would execute metacharacters found in an argument.
+      const child = spawn(runner.command, runner.args, {
         cwd: executionDir,
         env: {
           ...process.env,
@@ -253,6 +236,8 @@ export class Dispatcher {
       });
 
       this.activeProcesses.set(record.id, child);
+      child.stdin?.on("error", () => {});
+      child.stdin?.end(record.prompt);
 
       const pushLine = (line: string) => {
         const trimmed = line.trim();
@@ -272,7 +257,10 @@ export class Dispatcher {
         for (const line of text.split("\n")) pushLine(`[stderr] ${line}`);
       });
 
+      let spawnFailed = false;
+
       child.on("close", async (code) => {
+        if (spawnFailed) return;
         this.activeProcesses.delete(record.id);
         record.exitCode = code;
         record.completedAt = Date.now();
@@ -303,6 +291,7 @@ export class Dispatcher {
       });
 
       child.on("error", async (err) => {
+        spawnFailed = true;
         this.activeProcesses.delete(record.id);
         record.exitCode = 1;
         record.status = "failed";
@@ -343,17 +332,20 @@ export class Dispatcher {
     task.status = "canceled";
     task.completedAt = Date.now();
 
+    // Kill the whole tree (the direct child is only the shell). The close handler then
+    // decides whether the worktree can be removed.
     const proc = this.activeProcesses.get(id);
     if (proc) {
-      try {
-        proc.kill();
-      } catch {
-        /* ignore */
+      if (!(process.platform === "win32" && proc.pid && killTree(proc.pid))) {
+        try {
+          proc.kill();
+        } catch {
+          /* ignore */
+        }
       }
       this.activeProcesses.delete(id);
     }
 
-    this.cleanupWorktree(task);
     this.onCancel?.(id);
 
     this.store.ingest({

@@ -38,9 +38,7 @@ export async function summonHousemate(
 
   const autoApprove =
     input.autoApprove ??
-    (input.permissions?.bash === "allow" ||
-      input.permissions?.["*"] === "allow" ||
-      true);
+    (input.permissions?.bash === "allow" || input.permissions?.["*"] === "allow");
   const permissions: Record<string, "ask" | "allow" | "deny"> =
     input.permissions ??
     (autoApprove

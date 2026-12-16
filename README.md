@@ -35,9 +35,9 @@ For visual walkthroughs, camera channel descriptions, and manual verification st
 - **A\* Pathfinding & 4-Direction Animations**: Smooth movement with door navigation, seating reservations, capacity enforcement, and zero wall-clipping.
 - **Autonomous House Life**: Idle housemates cook, wash dishes, watch TV, play pool, read books, work out, and sleep with floating `Zzz` bubbles. Anti-repetition and anti-pileup weighting keep all rooms lively.
 - **Kuya Announcement Layer**: Sequential Taglish banner announcements with template variables (`config/kuya-lines.json`), day counter ("Day N in the house"), room camera presets (`ALL`, `OFFICE`, `LIVING`, `BEDROOM`, `KITCHEN`, `GAME`, `CONFESSION`), and optional Web Speech TTS.
-- **Headless Dispatcher & Worktree Isolation**: Dispatches tasks to OpenCode in temporary git worktrees (`kuya/task-{id}` for headless jobs, `kuya/<name>-<id>` for summoned housemates) with real-time stdout/stderr log tailing and `git diff --stat` summaries.
-- **Dispatch Security**: Mandatory loopback binding (`127.0.0.1`), 64-char hex Bearer token stored in `%USERPROFILE%\.bahay-ni-kuya\token`, strict Host & Origin validation (rejects foreign hosts/CORS), and allowlisted repository roots.
-- **Model Context Protocol (MCP) Server**: Stdio MCP server (`bun run mcp`) exposing `kuya_list_housemates`, `kuya_assign_task`, `kuya_task_status`, and `kuya_cancel_task` with built-in delegation loop prevention (blocks self-delegation and recursion >2 levels).
+- **Headless Dispatcher & Worktree Isolation**: Dispatches tasks to OpenCode in git worktrees (`kuya/opencode-task_{id}` for headless jobs, `kuya/<name>-<id>` for summoned housemates) with real-time stdout/stderr log tailing and `git diff --stat` summaries. A worktree is removed only when its task changed nothing; otherwise it is kept with its branch for you to review and merge.
+- **Dispatch Security**: Mandatory loopback binding (`127.0.0.1`), Host & Origin validation on every route including `/ws` and `/event`, a 64-char hex Bearer token stored in `%USERPROFILE%\.bahay-ni-kuya\token`, and allowlisted repository roots. Tool auto-approval for housemates is off unless you tick it. Other programs running on this PC as you are trusted: they can read the token.
+- **Model Context Protocol (MCP) Server**: Stdio MCP server (`bun run mcp`) exposing `kuya_list_housemates`, `kuya_assign_task`, `kuya_task_status`, and `kuya_cancel_task` with a delegation depth limit (recursion beyond 2 levels is blocked).
 
 ---
 

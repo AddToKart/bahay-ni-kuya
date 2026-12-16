@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "bun:test";
 import { getOrCreateToken, isAllowedHostAndOrigin, isAuthenticated, validateCwd } from "../src/security";
 import { Store } from "../src/store";
@@ -64,10 +67,14 @@ describe("Milestone 7: Dispatcher, Security & Worktrees", () => {
 
   it("dispatches a task, tracks lifecycle queued -> running -> done, and emits matching PBB events", async () => {
     const store = new Store();
-    const dispatcher = new Dispatcher(store);
+    // Temp directory and a no-op runner: tests must not touch this repo or launch an agent.
+    const dir = mkdtempSync(join(tmpdir(), "kuya-m7-"));
+    const dispatcher = new Dispatcher(store, {
+      opencode: { command: "bun", args: ["--version"], env: {} },
+    });
 
     // Dispatch a trivial task to an installed harness or test prompt
-    const task = dispatcher.submitTask("opencode", "list the files in this repo", process.cwd());
+    const task = dispatcher.submitTask("opencode", "list the files in this repo", dir);
     expect(task.id).toBeDefined();
     expect(task.status).toBe("queued");
     expect(task.prompt).toBe("list the files in this repo");

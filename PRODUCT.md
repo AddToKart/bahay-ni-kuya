@@ -5,16 +5,16 @@ Owner: Kurt. Surface: local web app, `http://localhost:4777`, opened in Orca's e
 
 ## What
 
-A local-only, single-page visualizer that shows every AI coding harness installed on this PC
-as a pixel/emoji character inside a cross-section house.
+A local-only, single-page visualizer and control console for OpenCode agents, shown as housemates
+in a pixel house.
 
 - Not running → asleep in the **Bedroom**
-- Running but idle or waiting → hanging out in the **Living Room**
+- Idle → doing chores and relaxing around the house
 - Thinking / calling tools → at a desk in the **Office**
-- Subagents → smaller characters tethered to their parent session, same room rules
-- Characters walk between rooms through doorways
+- Waiting on a permission or question → in the **Confession Room**
+- Child sessions → guests that follow their host
 
-Harness in scope: **opencode** only. Legacy codex/pi/omp/hermes adapters were removed.
+From the console you can summon housemates, give them tasks and run multi-agent challenges.
 
 ## Why
 
@@ -40,14 +40,12 @@ without touching anything.
 
 ## Non-goals
 
-No auth, no remote/multi-user access, no persistence across server restarts beyond rebuild
-from live events, no history replay, no analytics, no paid assets, no Claude Code support,
-no Orca plugin packaging (standalone local app).
+No remote or multi-user access, no history replay, no analytics, no paid assets, no Orca plugin
+packaging (standalone local app).
 
 ## Assumptions (user declined a clarifying interview; brief is the authority)
 
 - Port stays 4777 by default (Orca browser bookmark); override is `BAHAY_NI_KUYA_PORT`.
 - Adapters may be installed into global harness config dirs; every install is reversible
   and backed up.
-- Hermes runs natively on Windows here, so process scan sees it.
 - Pixel-art dollhouse aesthetic is desired (project name: pixel-office).

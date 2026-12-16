@@ -1,5 +1,6 @@
 // Hamon live details modal: polling, subtitle/roster/log rendering and approve/retry/followup actions.
 
+import { escapeHtml } from "./escape.js";
 import type { ConsoleLinks } from "./api.js";
 
 interface HamonMember {
@@ -190,7 +191,7 @@ export class HamonPanel {
 
           const titleCol = document.createElement("div");
           titleCol.style.color = "#f1f5f9";
-          titleCol.innerHTML = `<strong>🦫 ${st.memberName}</strong> [<code>${st.agent}</code>]: <span>${st.title}</span>`;
+          titleCol.innerHTML = `<strong>🦫 ${escapeHtml(st.memberName)}</strong> [<code>${escapeHtml(st.agent)}</code>]: <span>${escapeHtml(st.title)}</span>`;
 
           const stStatusBadge = document.createElement("span");
           stStatusBadge.style.fontSize = "9px";

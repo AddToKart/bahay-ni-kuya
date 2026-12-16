@@ -118,19 +118,7 @@ export function createMcpServer(): McpServer {
       const caller = caller_harness || process.env.KUYA_CALLER_HARNESS;
       const depth = process.env.KUYA_DELEGATION_DEPTH ? parseInt(process.env.KUYA_DELEGATION_DEPTH, 10) : 0;
 
-      // Delegation loop guards
-      if (caller && caller.toLowerCase() === harness.toLowerCase()) {
-        return {
-          content: [
-            {
-              type: "text",
-              text: `Error: Delegation loop detected. Harness '${caller}' cannot assign tasks to itself.`,
-            },
-          ],
-          isError: true,
-        };
-      }
-
+      // Delegation loop guard: OpenCode may delegate to OpenCode, bounded by depth.
       if (depth >= 2) {
         return {
           content: [
@@ -224,6 +212,10 @@ export function createMcpServer(): McpServer {
           `- **Exit Code**: ${data.exitCode !== null ? data.exitCode : "running/pending"}`,
           `- **Working Directory**: ${data.cwd}`,
         ];
+
+        if (data.worktreeDir) {
+          lines.push(`- **Worktree (kept)**: ${data.worktreeDir}`, `- **Branch**: ${data.branch}`);
+        }
 
         if (data.diffStat) {
           lines.push("", "### Git Changes:", "```", data.diffStat, "```");

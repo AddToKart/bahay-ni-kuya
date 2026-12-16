@@ -5,19 +5,10 @@ in chrome. One idea per form: the house is the status; the header is the caption
 
 ## World
 
-A cozy pixel-art dollhouse cross-section at dusk, drawn flat — think early-90s VGA adventure
-interiors, not neon cyberpunk and not corporate dashboard. Three rooms on one floor connected
-by a bottom corridor:
-
-```
-┌────────────┬──────────────────┬─────────────┐
-│  BEDROOM   │   LIVING ROOM    │   OFFICE    │
-│  bunks,    │  sofa, rug,      │  rows of    │
-│  night     │  lamp, shelf,    │  desks with │
-│  window    │  plant           │  CRT lamps  │
-└─────┬──────┴────────┬─────────┴──────┬──────┘
-      └────────── corridor ────────────┘
-```
+A cozy pixel-art house seen from a 3/4 top-down view, drawn flat — think early-90s VGA adventure
+interiors, not neon cyberpunk and not corporate dashboard. The rooms (bedroom, living room, office,
+kitchen, game room, gym and garden, confession room) connect through a hallway; see the diagram in
+`README.md`. `public/map/house.json` is the source of truth for the layout.
 
 Evening light, warm interior, dusk sky through windows. Furniture is rectilinear, 1px dark
 outlines, no gradients, no blur, no glassmorphism. Pixel grid: integer coordinates, no
@@ -56,12 +47,8 @@ marketing layout, "AI slop" sparkle iconography, text baked into background imag
 
 ## Layout / chrome
 
-Page: dark `--page`, content centered, max width 980px. Header row: title + one-line
-status sentence ("2 working · 1 idle · 2 sleeping") and a connection dot (green connected /
-red disconnected). Below: the canvas (960×580 logical, scaled to fit width; crisp scaling).
-Below: a single footer line with harness legend chips (name + accent dot) and a quiet hint.
-
-No sidebars, no cards, no shadows. The scene is the interface.
+The house canvas is the interface. Around it: a header with status and connection state, house
+tabs, and the console panels and dialogs for summoning, tasks, collaboration and confession.
 
 ## Motion
 
@@ -75,12 +62,9 @@ No sidebars, no cards, no shadows. The scene is the interface.
 
 ## Components
 
-- Character: 44px emoji glyph (subagents 30px), harness-accent ring + floor shadow ellipse
-  (flat), name label below, title in parentheses if present.
-- Subagent: dashed parent line, label `↳ parentName`.
-- Speech bubble: cream rect, 1px ink outline, 11px mono text, 2px corner radius, tail triangle.
-- Empty room: fixed furniture only, the room label dims.
-- Disconnected banner: thin amber strip above canvas, "server offline — retrying".
+- Character: pixel sprite with a name label; guests (child sessions) follow their host.
+- Speech bubble: cream rect, 1px ink outline, 11px mono text.
+- Disconnected banner: thin amber strip, "server offline — retrying".
 
 ## Copy rules
 

@@ -56,6 +56,22 @@ export function isAllowedHostAndOrigin(req: Request): boolean {
   return true;
 }
 
+/**
+ * Reject browser requests made by any other origin, including other localhost ports.
+ * Non-browser local processes send neither header; they can read the token file anyway.
+ */
+export function isSameOriginRequest(req: Request): boolean {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return false;
+  const origin = req.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.get("host");
+  } catch {
+    return false;
+  }
+}
+
 /** Authenticate Bearer token from Authorization header */
 export function isAuthenticated(req: Request): boolean {
   const auth = req.headers.get("authorization") || "";

@@ -1,4 +1,5 @@
 // House tabs + new-house modal + the shared Kuya call prompt.
+import { escapeHtml } from "./escape.js";
 
 export interface HouseRecord {
   id: string;
@@ -69,7 +70,7 @@ export class HouseManager {
         const data = (await res.json()) as { roots?: string[] };
         const roots = data.roots ?? [];
         if (roots.length > 0) {
-          this.rootsHint.innerHTML = `Allowlisted roots: ${roots.map((r) => `<code>${r}</code>`).join(", ")}`;
+          this.rootsHint.innerHTML = `Allowlisted roots: ${roots.map((r) => `<code>${escapeHtml(r)}</code>`).join(", ")}`;
         }
       }
     } catch {

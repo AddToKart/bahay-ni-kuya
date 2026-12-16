@@ -1,5 +1,6 @@
 // Task dispatch, confession calls, question answers, usage and dismissal.
 import { audit } from "../../audit.ts";
+import { validateCwd } from "../../core/security.ts";
 import type { HousemateRec, TokenUsage } from "../../types";
 import { HARNESS, MAX_CONCURRENT_TURNS } from "./state.ts";
 import { drainQueue, sendMessage } from "./turns.ts";
@@ -20,6 +21,12 @@ export async function assignTask(
 
   const text = prompt.trim();
   if (!text) throw new Error("task prompt required");
+  let executionDir = rec.directory;
+  if (cwd) {
+    const checked = validateCwd(cwd);
+    if (!checked.ok || !checked.path) throw new Error(checked.error ?? "cwd is not allowlisted");
+    executionDir = checked.path;
+  }
 
   // Clear any active confession call since they are now dispatched to work in the office
   callActive.delete(key);
@@ -27,7 +34,6 @@ export async function assignTask(
   activeTurns.add(key);
 
   const taskId = `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-  const executionDir = cwd || rec.directory;
   sessionToTaskId.set(rec.sessionId, taskId);
 
   ctx.store.ingest({

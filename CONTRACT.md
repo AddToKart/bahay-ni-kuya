@@ -1,12 +1,15 @@
 # Bahay ni Kuya — implementation contract
 
-Three slices depend on this file: server (`src/`), frontend (`public/`), adapters (`adapters/`,
-`scripts/`). Do not change a contract without updating this file and the other slices.
+Server (`src/`), frontend (`public/`) and scripts (`scripts/`) depend on this file. Do not change a
+contract without updating this file and the other parts.
 
 ## Server
 
-- Bun, no runtime deps. Entry: `bun run src/server.ts`.
+- Bun. One runtime dependency, `@modelcontextprotocol/sdk`, used by the MCP server. Entry: `bun run src/server.ts`.
 - Port: `BAHAY_NI_KUYA_PORT` env, default `4777`. Bind host `BAHAY_NI_KUYA_HOST`, default `127.0.0.1`.
+  Only `127.0.0.1` or `localhost` are accepted; anything else exits.
+- Every request, `/ws` included, needs a loopback `Host` and, if sent, a loopback `Origin` (else 403).
+  `/api/*` control routes also need the Bearer token. `/api/auth/token` is same-origin only.
 - Routes:
   - `POST /event` — ingest one event. Body ≤64 KiB. `204` on success, `400` `{ok:false,error}`.
   - `GET /healthz` — `{ok:true,port}`.
@@ -122,12 +125,6 @@ error) keeps the previous state; never treat a failed scan as "everything stoppe
 Installed check via `where.exe <bin>` at start and every 60 s.
 CPU delta >400 ms per 5 s turns a scan pseudo-session Working (activity guess; adapters win
 when present, pseudo-sessions are suppressed for any harness with adapter sessions).
-
-## File ownership (subagents)
-
-- Frontend agent: `public/**` only.
-- Adapter agent: `adapters/**`, `scripts/**` only.
-- Neither edits `src/**`, `package.json`, `CONTRACT.md`.
 
 ## Local dev ports for parallel testing
 

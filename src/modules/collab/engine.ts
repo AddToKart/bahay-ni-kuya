@@ -6,6 +6,7 @@
 // This module owns the state machine and the task registry. Prompt builders live in rush.ts,
 // recovery operations (cancel/approve/retry/followup/errors) live in recovery.ts.
 import { audit } from "../../core/audit.ts";
+import { validateCwd } from "../../core/security.ts";
 import { log } from "../../core/log.ts";
 import type { Store } from "../../store";
 import type { SessionState } from "../../types";
@@ -122,6 +123,11 @@ export class CollabManager implements CollabContext {
     }
     if (input.members.length > 4) {
       throw new Error("Collaboration supports up to 4 housemates");
+    }
+
+    if (input.cwd) {
+      const checked = validateCwd(input.cwd);
+      if (!checked.ok) throw new Error(checked.error ?? "cwd is not allowlisted");
     }
 
     // Resolve members from real summoned housemates and their OpenCode agents

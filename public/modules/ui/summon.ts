@@ -210,7 +210,7 @@ export class SummonPanel {
     const worktreeToggle = document.getElementById("summon-worktree") as HTMLInputElement | null;
     const autoApproveToggle = document.getElementById("summon-auto-approve") as HTMLInputElement | null;
     const useWorktree = worktreeToggle ? worktreeToggle.checked : true;
-    const autoApprove = autoApproveToggle ? autoApproveToggle.checked : true;
+    const autoApprove = autoApproveToggle ? autoApproveToggle.checked : false;
     const submit = document.getElementById("summon-submit") as HTMLButtonElement | null;
     if (submit) submit.disabled = true;
     try {

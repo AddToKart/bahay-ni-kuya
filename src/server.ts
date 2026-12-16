@@ -5,6 +5,7 @@ import { log } from "./log.ts";
 import { INSTALLED_REFRESH_MS, SCAN_MS } from "./types.ts";
 import {
   isAllowedHostAndOrigin,
+  isSameOriginRequest,
   isAuthenticated,
   getOrCreateToken,
   getAllowlistedRoots,
@@ -32,6 +33,10 @@ import { collabRoute } from "./api/routes/collab.ts";
 
 const PORT = Number(process.env.BAHAY_NI_KUYA_PORT ?? 4777);
 const HOST = process.env.BAHAY_NI_KUYA_HOST ?? "127.0.0.1";
+if (HOST !== "127.0.0.1" && HOST !== "localhost") {
+  log(`refusing to bind ${HOST}: BAHAY_NI_KUYA_HOST must be 127.0.0.1 or localhost`);
+  process.exit(1);
+}
 
 const store = new Store();
 const dispatcher = new Dispatcher(store);
@@ -158,6 +163,10 @@ try {
     async fetch(req, srv) {
       const url = new URL(req.url);
 
+      if (!isAllowedHostAndOrigin(req)) {
+        return jsonResponse({ error: "Forbidden: invalid Host or Origin header" }, 403);
+      }
+
       if (url.pathname === "/ws") {
         if (srv.upgrade(req, { data: {} })) return;
         return new Response("websocket upgrade failed", { status: 400 });
@@ -167,10 +176,10 @@ try {
       if (observed) return observed;
 
       if (url.pathname.startsWith("/api/")) {
-        if (!isAllowedHostAndOrigin(req)) {
-          return jsonResponse({ error: "Forbidden: invalid Host or Origin header" }, 403);
-        }
         if (req.method === "GET" && url.pathname === "/api/auth/token") {
+          if (!isSameOriginRequest(req)) {
+            return jsonResponse({ error: "Forbidden: same-origin requests only" }, 403);
+          }
           return jsonResponse({ token: getOrCreateToken() });
         }
         if (req.method === "GET" && url.pathname === "/api/roots") {

@@ -1,5 +1,8 @@
 // Milestone 8 Verification: MCP Wrapper, stdio tools, delegation loop guards, and installer registration
 
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "bun:test";
 import { createMcpServer, getBaseUrl, getToken } from "../src/mcp";
 import { Dispatcher } from "../src/dispatcher";
@@ -35,13 +38,23 @@ describe("Milestone 8: MCP Server & Tools", () => {
     const assignTool = (server as any)._registeredTools["kuya_assign_task"];
     expect(assignTool).toBeDefined();
 
-    // Call tool targeting codex with caller_harness set to codex
-    const result = await assignTool.handler(
-      { harness: "codex", task: "review this code", caller_harness: "codex" },
-      {},
-    );
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toContain("Delegation loop detected");
+    // OpenCode delegating to OpenCode must reach the API; only depth limits recursion.
+    const realFetch = globalThis.fetch;
+    let submitted: any;
+    globalThis.fetch = (async (_url: unknown, init: RequestInit) => {
+      submitted = JSON.parse(String(init.body));
+      return Response.json({ id: "task_1", harness: "opencode", status: "queued" }, { status: 201 });
+    }) as unknown as typeof fetch;
+    try {
+      const result = await assignTool.handler(
+        { harness: "opencode", task: "review this code", caller_harness: "opencode" },
+        {},
+      );
+      expect(result.isError).toBeFalsy();
+      expect(submitted.callerHarness).toBe("opencode");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   it("guards against deep delegation loops (>2 levels) in kuya_assign_task tool", async () => {
@@ -65,22 +78,20 @@ describe("Milestone 8: MCP Server & Tools", () => {
 
   it("guards against delegation loops in Dispatcher.submitTask", () => {
     const store = new Store();
-    const dispatcher = new Dispatcher(store);
-
-    // Self-delegation should throw
-    expect(() => {
-      dispatcher.submitTask("codex", "do work", process.cwd(), "codex", 0);
-    }).toThrow("cannot delegate tasks to itself");
+    const dir = mkdtempSync(join(tmpdir(), "kuya-m8-"));
+    const dispatcher = new Dispatcher(store, {
+      opencode: { command: "bun", args: ["--version"], env: {} },
+    });
 
     // Depth >= 2 should throw
     expect(() => {
-      dispatcher.submitTask("hermes", "do research", process.cwd(), "codex", 2);
+      dispatcher.submitTask("opencode", "do research", dir, "opencode", 2);
     }).toThrow("Delegation depth limit reached");
 
     // Valid delegation within bounds should succeed
-    const valid = dispatcher.submitTask("hermes", "do research", process.cwd(), "codex", 1);
+    const valid = dispatcher.submitTask("opencode", "do research", dir, "opencode", 1);
     expect(valid.id).toMatch(/^task_/);
-    expect(valid.callerHarness).toBe("codex");
+    expect(valid.callerHarness).toBe("opencode");
     expect(valid.depth).toBe(1);
   });
 });
