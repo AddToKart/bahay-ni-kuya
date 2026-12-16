@@ -22,6 +22,8 @@ interface SessionRec {
   parentId: string | null;
   state?: SessionState;
   title?: string;
+  /** Housemate's own name; titles change with every task. */
+  name?: string;
   tool?: string;
   directory?: string;
   pid?: number;
@@ -178,7 +180,7 @@ export class Store {
     const title = clip(event.title, 80);
     if (title) rec.title = title;
     const name = clip(event.name, 80);
-    if (name) rec.title = name;
+    if (name) rec.title = rec.name = name;
     const directory = clip(event.directory, 200);
     if (directory) rec.directory = directory;
     if (typeof event.agent === "string" && event.agent) rec.agent = event.agent.slice(0, 80);
@@ -245,8 +247,11 @@ export class Store {
       rec.workingUntil = HOLD;
       rec.source = "adapter";
     } else if (type === "housemate_arrived") {
-      rec.state = "idle";
-      rec.workingUntil = 0;
+      // A task or question may already have started while they walked in
+      if (rec.state === "arriving") {
+        rec.state = "idle";
+        rec.workingUntil = 0;
+      }
     } else if (type === "housemate_evict_started") {
       rec.state = "evicting";
       rec.workingUntil = HOLD;
@@ -354,6 +359,11 @@ export class Store {
     const promoted = this.questions.skip(id);
     if (promoted) this.applyQuestionState(promoted, "in_confession");
     return { ok: true, promoted: promoted ?? undefined };
+  }
+
+  withdrawQuestion(id: string): void {
+    const promoted = this.questions.withdraw(id);
+    if (promoted) this.applyQuestionState(promoted, "in_confession");
   }
 
   /** Update live agent/model/cost/token metadata from the opencode event stream. */
@@ -508,6 +518,7 @@ export class Store {
         parentId: rec.parentId,
         state,
         title: rec.title,
+        name: rec.name,
         tool: rec.tool,
         directory: rec.directory,
         pid: rec.pid,

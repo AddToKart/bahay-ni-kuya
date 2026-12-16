@@ -110,7 +110,7 @@ export class HouseLifeManager {
         previousPoiId: null,
         activityUntil: 0,
         lastRoom: "living",
-        roomVisits: { living: 0, kitchen: 0, gameroom: 0, gym: 0, bedroom: 0, office: 0 },
+        roomVisits: {},
         isWorking: false,
         isSleeping: false,
       };
@@ -130,7 +130,7 @@ export class HouseLifeManager {
     const state = this.getOrCreateState(charKey, "");
 
     // Valid idle rooms
-    const targetRooms: RoomId[] = ["living", "kitchen", "gameroom", "gym"];
+    const targetRooms: RoomId[] = ["living", "kitchen", "gameroom", "gym", "hoh", "activity", "pool", "lanai"];
 
     // Eligible POIs that have capacity and are NOT an immediate repeat of current or previous POI
     const eligible = this.pois.filter((p) => {
@@ -153,10 +153,15 @@ export class HouseLifeManager {
     const weights: number[] = [];
     let totalWeight = 0;
 
+    // Weight per room, then split across that room's spots, so a room with many seats
+    // is not picked more often than a room with one. Least-visited rooms are favoured.
+    const spotsInRoom = new Map<string, number>();
+    for (const p of eligible) spotsInRoom.set(p.room, (spotsInRoom.get(p.room) || 0) + 1);
+    const fewest = Math.min(...eligible.map((p) => state.roomVisits[p.room] || 0));
+
     for (const p of eligible) {
-      const visits = state.roomVisits[p.room] || 0;
-      // Rooms with fewer visits get significantly higher weight
-      const weight = Math.max(1, 10 - visits * 2);
+      const behind = (state.roomVisits[p.room] || 0) - fewest;
+      const weight = Math.max(1, 10 - behind * 4) / spotsInRoom.get(p.room)!;
       weights.push(weight);
       totalWeight += weight;
     }
@@ -182,6 +187,8 @@ export class HouseLifeManager {
   /** Pick a bed in the bedroom for a sleeping housemate */
   pickBedPOI(charKey: string): POI | null {
     const state = this.getOrCreateState(charKey, "");
+    const held = state.currentPoiId ? this.poisById.get(state.currentPoiId) : undefined;
+    if (held?.room === "bedroom") return held;
     const beds = this.pois.filter((p) => p.room === "bedroom" && !this.isAtCapacity(p.id));
     if (beds.length === 0) {
       return this.pois.find((p) => p.room === "bedroom") || null;
@@ -198,6 +205,11 @@ export class HouseLifeManager {
     const state = this.getOrCreateState(charKey, "");
     state.isWorking = true;
     state.isSleeping = false;
+
+    // Keep the desk already held: it counts as full (by this housemate), so picking
+    // again would bounce them to another desk on every snapshot.
+    const held = state.currentPoiId ? this.poisById.get(state.currentPoiId) : undefined;
+    if (held && held.room === "office" && this.occupancy.get(held.id)?.has(charKey)) return held;
 
     let desks: POI[] = [];
     if (isSubagent) {

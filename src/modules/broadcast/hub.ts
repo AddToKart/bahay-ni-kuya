@@ -30,14 +30,9 @@ export class WsHub {
   }
 
   broadcast(force = false): void {
-    const snapshot = this.buildSnapshot() as {
-      harnesses: unknown;
-      sessions: unknown;
-    };
-    const signature = JSON.stringify({
-      harnesses: snapshot.harnesses,
-      sessions: snapshot.sessions,
-    });
+    const snapshot = this.buildSnapshot() as Record<string, unknown>;
+    // Compare everything but the timestamp, so house and challenge changes are pushed too
+    const signature = JSON.stringify({ ...snapshot, ts: 0 });
     if (!force && signature === this.lastSignature) return;
     this.lastSignature = signature;
     this.sendRaw(JSON.stringify(snapshot));

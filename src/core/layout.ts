@@ -89,6 +89,12 @@ function buildCollision(map: MapFile, props: LayoutProp[], meta: Record<string, 
     if (doors[i] > 0) collision[i] = 0;
     else if (walls[i] > 0) collision[i] = 1;
   }
+  // The front-yard fence is drawn by the renderer, not stored as walls; keep it solid
+  for (let y = 27; y < H; y++) {
+    collision[y * W] = 1;
+    collision[y * W + W - 1] = 1;
+  }
+  for (let x = 0; x < W && H > 27; x++) if (x < 25 || x > 27) collision[(H - 1) * W + x] = 1;
   for (const p of props) {
     if ((p.layer ?? "object") !== "object") continue;
     const m = meta[p.sprite];

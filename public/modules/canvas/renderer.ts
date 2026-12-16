@@ -1,11 +1,11 @@
 // 3/4 top-down PixiJS pixel renderer host for Bahay ni Kuya.
 // Scene building, characters, lighting and debug overlay live in sibling modules.
 
-import type { HouseMap, MapProp } from "../../map.js";
-import { buildScene } from "./scene.js";
-import { addFloorRugs, addWallProps, buildProps } from "./scene.js";
-import { buildCctvOverlay, renderCctvHud, updateCctvLayout } from "./lighting.js";
+import type { HouseMap, MapProp, RoomId } from "../../map.js";
+import { buildScene, addFloorRugs, addWallProps, buildProps, updateScene } from "./scene.js";
+import { buildLighting, updateLighting } from "./lighting.js";
 import { syncCharacters, type CharacterRenderState } from "./characters.js";
+import { buildRoomPlates, updateRoomPlates } from "./labels.js";
 import { refreshDebugOverlay, toggleDebugOverlay } from "./debug.js";
 
 declare const PIXI: any;
@@ -15,12 +15,19 @@ export type { CharacterRenderState } from "./characters.js";
 export interface Camera {
   x: number; // scene center x in world pixels
   y: number; // scene center y in world pixels
-  zoom: number; // target zoom
+  zoom: number;
   targetX: number;
   targetY: number;
   targetZoom: number;
   activeCamLabel: string;
+  /** "all", a room id, or "free" after a manual pan/zoom. */
+  view: string;
+  /** Housemate key the camera is tracking, if any. */
+  follow: string | null;
 }
+
+export const MIN_ZOOM = 0.3;
+export const MAX_ZOOM = 5;
 
 export class MapRenderer {
   canvas: HTMLCanvasElement;
@@ -30,15 +37,7 @@ export class MapRenderer {
   meta: any = null;
   ready = false;
 
-  camera: Camera = {
-    x: 336,
-    y: 216,
-    zoom: 1.1,
-    targetX: 336,
-    targetY: 216,
-    targetZoom: 1.1,
-    activeCamLabel: "CAM 4 - ALL HOUSE FEEDS",
-  };
+  camera: Camera;
 
   // Scene graph containers
   stageContainer: any = null;
@@ -47,38 +46,17 @@ export class MapRenderer {
   wallContainer: any = null;
   ysortContainer: any = null;
   lightingContainer: any = null;
-  cctvContainer: any = null;
+  /** Screen-space layer: name tags, speech bubbles and room plates stay crisp at any zoom. */
+  labelContainer: any = null;
 
   // Static prop sprites
   staticProps: any[] = [];
 
   // Dynamic character display object pool
-  charNodes = new Map<string, {
-    container: any;
-    body: any;
-    shadow: any;
-    emote: any;
-    bubble: any;
-    bubbleText: any;
-    bubbleBg: any;
-    tether: any;
-    carrySprite: any;
-    badgeSprite: any;
-    guestTag: any;
-  }>();
+  charNodes = new Map<string, any>();
 
   onairSprite: any = null;
-
-  // CCTV elements
-  cctvGraphics: any = null;
-  cctvRecText: any = null;
-  cctvRecDot: any = null;
-  cctvCamText: any = null;
-  cctvTimeText: any = null;
-  cctvVignette: any = null;
-
-  sceneW = 672;
-  sceneH = 432;
+  roomPlates = new Map<string, any>();
 
   // G-key debug overlay (footprints, nav grid, POIs, doors, furniture violations)
   debugOverlay = false;
@@ -91,6 +69,9 @@ export class MapRenderer {
   constructor(map: HouseMap) {
     this.map = map;
     this.canvas = document.getElementById("scene") as HTMLCanvasElement;
+    const x = (map.width * 16) / 2;
+    const y = (map.height * 16) / 2;
+    this.camera = { x, y, zoom: 1, targetX: x, targetY: y, targetZoom: 1, activeCamLabel: "ALL CAMERAS", view: "all", follow: null };
     this.initPixi().catch((err) => {
       console.error("PixiJS initialization failed:", err);
     });
@@ -106,14 +87,15 @@ export class MapRenderer {
     // Force nearest-neighbor sampling for crisp pixel art
     PIXI.TextureStyle.defaultOptions.scaleMode = "nearest";
 
+    const box = this.viewport();
     this.app = new PIXI.Application();
     await this.app.init({
       canvas: this.canvas,
-      width: 960,
-      height: 580,
+      width: box.w,
+      height: box.h,
       autoDensity: true,
       resolution: window.devicePixelRatio || 1,
-      backgroundColor: 0x0c0e14,
+      backgroundColor: 0x476941,
       roundPixels: true,
     });
 
@@ -140,7 +122,15 @@ export class MapRenderer {
     await this.spritesheet.parse();
 
     buildScene(this);
+    buildLighting(this);
+    this.labelContainer = new PIXI.Container();
+    this.app.stage.addChild(this.labelContainer);
+    buildRoomPlates(this);
     this.ready = true;
+
+    new ResizeObserver(() => this.resize()).observe(this.canvas.parentElement!);
+    this.resize();
+    this.snap();
   }
 
   getTexture(key: string): any {
@@ -149,28 +139,67 @@ export class MapRenderer {
       this.spritesheet.textures[key] ||
       this.spritesheet.textures[`${key}/default`] ||
       this.spritesheet.textures[`${key}/0`] ||
+      // Animated props have no default frame; use their first one
+      this.spritesheet.textures[Object.keys(this.spritesheet.textures).find((k) => k.startsWith(`${key}/`) && !k.includes("~")) ?? ""] ||
       null
     );
   }
 
-  buildScene(): void {
-    buildScene(this);
+  /** Size of the canvas slot in CSS pixels. */
+  viewport(): { w: number; h: number } {
+    const host = this.canvas.parentElement;
+    return { w: Math.max(200, host?.clientWidth ?? 960), h: Math.max(150, host?.clientHeight ?? 580) };
   }
 
-  buildCctvOverlay(): void {
-    buildCctvOverlay(this);
+  /** Point the camera at the whole house or one room. */
+  setView(view: string): void {
+    const cam = this.camera;
+    cam.view = view;
+    cam.follow = null;
+    const room = this.map.rooms[view as RoomId];
+    const rect = room
+      ? { x: (room.x - 1) * 16, y: (room.y - 1) * 16, w: (room.w + 2) * 16, h: (room.h + 2) * 16 }
+      : { x: 0, y: 0, w: this.map.width * 16, h: this.map.height * 16 };
+    const { w, h } = this.viewport();
+    const fit = Math.min(w / rect.w, h / rect.h);
+    // Snap to quarter device pixels so tiles stay even
+    const dpr = window.devicePixelRatio || 1;
+    const zoom = Math.floor(fit * dpr * 4) / (dpr * 4);
+    cam.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom || fit));
+    cam.targetX = rect.x + rect.w / 2;
+    cam.targetY = rect.y + rect.h / 2;
+    cam.activeCamLabel = room ? room.cam : "ALL CAMERAS";
+  }
+
+  /** Track a housemate until the viewer pans, zooms or picks a camera. */
+  follow(key: string, name: string): void {
+    this.camera.view = "free";
+    this.camera.follow = key;
+    this.camera.targetZoom = Math.max(this.camera.targetZoom, 2.5);
+    this.camera.activeCamLabel = `FOLLOWING ${name.toUpperCase()}`;
+  }
+
+  /** Jump to the target without easing. */
+  snap(): void {
+    this.camera.x = this.camera.targetX;
+    this.camera.y = this.camera.targetY;
+    this.camera.zoom = this.camera.targetZoom;
   }
 
   /** Screen (client) coordinates -> world pixels, using the live camera transform. */
   screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const cssW = this.canvas.width / dpr;
-    const cssH = this.canvas.height / dpr;
-    const px = (clientX - rect.left) * (cssW / rect.width);
-    const py = (clientY - rect.top) * (cssH / rect.height);
     const zoom = this.camera.zoom;
-    return { x: (px - cssW / 2) / zoom + this.camera.x, y: (py - cssH / 2) / zoom + this.camera.y };
+    return {
+      x: (clientX - rect.left - rect.width / 2) / zoom + this.camera.x,
+      y: (clientY - rect.top - rect.height / 2) / zoom + this.camera.y,
+    };
+  }
+
+  /** World pixels -> CSS pixels relative to the canvas. */
+  worldToScreen(x: number, y: number): { x: number; y: number } {
+    const { w, h } = this.viewport();
+    return { x: (x - this.camera.x) * this.camera.zoom + w / 2, y: (y - this.camera.y) * this.camera.zoom + h / 2 };
   }
 
   /** Topmost prop whose drawn rect contains the world point. */
@@ -208,12 +237,10 @@ export class MapRenderer {
   }
 
   resize(): void {
-    if (!this.app || !this.canvas) return;
-    const rect = this.canvas.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
+    if (!this.app) return;
+    const { w, h } = this.viewport();
     this.app.renderer.resize(w, h);
-    updateCctvLayout(this, w, h);
+    if (this.camera.view !== "free") this.setView(this.camera.view);
   }
 
   update(dt: number): void {
@@ -227,31 +254,29 @@ export class MapRenderer {
   render(chars: Map<string, CharacterRenderState>, now: number): void {
     if (!this.ready || !this.app) return;
 
-    // 1. Apply camera transform to stageContainer
-    const viewW = this.canvas.width / (window.devicePixelRatio || 1);
-    const viewH = this.canvas.height / (window.devicePixelRatio || 1);
+    const followed = this.camera.follow ? chars.get(this.camera.follow) : null;
+    if (followed) {
+      this.camera.targetX = followed.x;
+      this.camera.targetY = followed.y - 12;
+    }
+
+    const { w, h } = this.viewport();
     const zoom = this.camera.zoom;
-
     this.stageContainer.scale.set(zoom, zoom);
-    this.stageContainer.position.set(
-      viewW / 2 - this.camera.x * zoom,
-      viewH / 2 - this.camera.y * zoom
-    );
+    this.stageContainer.position.set(Math.round(w / 2 - this.camera.x * zoom), Math.round(h / 2 - this.camera.y * zoom));
 
-    // 2. Synchronize character nodes
+    updateScene(this, chars, now);
+    updateLighting(this);
     syncCharacters(this, chars, now);
+    updateRoomPlates(this);
 
-    // 3. Y-Sort all entities in ysortContainer
+    // Y-Sort all entities in ysortContainer
     this.ysortContainer.children.sort((a: any, b: any) => {
       const ya = a.footY ?? a.position?.y ?? 0;
       const yb = b.footY ?? b.position?.y ?? 0;
       return ya - yb;
     });
 
-    // 4. Update CCTV HUD
-    renderCctvHud(this, now);
-
-    // 5. G-key debug overlay (footprints, nav grid, POIs, doors, furniture violations)
     if (this.debugOverlay) refreshDebugOverlay(this);
   }
 

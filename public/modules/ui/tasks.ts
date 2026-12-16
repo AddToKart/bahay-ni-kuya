@@ -187,7 +187,7 @@ export class TaskPanel {
 
         const harnessSpan = document.createElement("span");
         harnessSpan.className = "task-harness";
-        harnessSpan.textContent = t.housemateName ? `🦫 ${t.housemateName}` : t.harness;
+        harnessSpan.textContent = t.housemateName ? `${t.housemateName}` : t.harness;
 
         const promptSpan = document.createElement("span");
         promptSpan.className = "task-prompt";
@@ -227,8 +227,8 @@ export class TaskPanel {
 
     const item = document.createElement("div");
     item.className = "task-item";
-    item.style.borderLeft = "3px solid #8b5cf6";
-    item.style.background = "rgba(139, 92, 246, 0.08)";
+    item.style.borderLeft = "3px solid #2e8c8c";
+    item.style.background = "rgba(46, 140, 140, 0.08)";
     item.style.cursor = "pointer";
     item.title = "Click to inspect live conversation and progress";
     item.addEventListener("click", () => links.openHamon(ct.id));
@@ -240,9 +240,9 @@ export class TaskPanel {
 
     const badge = document.createElement("span");
     badge.className = `task-status ${ct.status}`;
-    badge.style.background = hasError ? "#dc2626" : "#7c3aed";
+    badge.style.background = hasError ? "#dc2626" : "#2e8c8c";
     badge.style.color = "#ffffff";
-    badge.textContent = `👥 HAMON: ${hasError && ct.status === "running" ? "ERROR" : ct.status.toUpperCase()}`;
+    badge.textContent = `HAMON: ${hasError && ct.status === "running" ? "ERROR" : ct.status.toUpperCase()}`;
 
     const teamSpan = document.createElement("span");
     teamSpan.className = "task-harness";
@@ -263,10 +263,10 @@ export class TaskPanel {
 
     const inspectBtn = document.createElement("button");
     inspectBtn.className = "task-cancel-btn";
-    inspectBtn.style.borderColor = "#8b5cf6";
-    inspectBtn.style.color = "#c4b5fd";
-    inspectBtn.style.background = "rgba(139, 92, 246, 0.15)";
-    inspectBtn.textContent = "🔍 View";
+    inspectBtn.style.borderColor = "#2e8c8c";
+    inspectBtn.style.color = "#62c4ba";
+    inspectBtn.style.background = "rgba(46, 140, 140, 0.15)";
+    inspectBtn.textContent = "View";
     inspectBtn.title = "View live discussion and conversation";
     inspectBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -277,10 +277,10 @@ export class TaskPanel {
     if (ct.status === "blocked" || hasError) {
       const retryBtn = document.createElement("button");
       retryBtn.className = "task-cancel-btn";
-      retryBtn.style.borderColor = "#8b5cf6";
-      retryBtn.style.color = "#a78bfa";
-      retryBtn.style.background = "rgba(139, 92, 246, 0.2)";
-      retryBtn.textContent = "🔄 Retry";
+      retryBtn.style.borderColor = "#2e8c8c";
+      retryBtn.style.color = "#62c4ba";
+      retryBtn.style.background = "rgba(46, 140, 140, 0.2)";
+      retryBtn.textContent = "Retry";
       retryBtn.title = "Retry Hamon (+1 Round)";
       retryBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -293,7 +293,7 @@ export class TaskPanel {
       approveBtn.style.borderColor = "#10b981";
       approveBtn.style.color = "#34d399";
       approveBtn.style.background = "rgba(16, 185, 129, 0.2)";
-      approveBtn.textContent = "✅ Approve";
+      approveBtn.textContent = "Approve";
       approveBtn.title = "Approve and conclude Hamon";
       approveBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -306,7 +306,7 @@ export class TaskPanel {
       approveBtn.style.borderColor = "#10b981";
       approveBtn.style.color = "#34d399";
       approveBtn.style.background = "rgba(16, 185, 129, 0.15)";
-      approveBtn.textContent = "✅ Mark Done";
+      approveBtn.textContent = "Mark Done";
       approveBtn.title = "Mark task done and release members";
       approveBtn.addEventListener("click", (e) => {
         e.stopPropagation();

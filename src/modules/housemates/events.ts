@@ -144,6 +144,12 @@ export async function handleEvent(
     case "session.idle": {
       const sid = typeof p.sessionID === "string" ? p.sessionID : "";
       if (!sid) break;
+      // A finished or cancelled turn cannot still be waiting on an answer
+      for (const [id, route] of ctx.state.questions) {
+        if (route.sessionId !== sid) continue;
+        ctx.state.questions.delete(id);
+        ctx.store.withdrawQuestion(id);
+      }
       const key = ctx.state.sessionToKey.get(sid);
       if (key) {
         const rec = ctx.state.recs.get(key);
@@ -172,10 +178,16 @@ export async function handleEvent(
         }
         ctx.state.activeTurns.delete(key);
         ctx.state.callActive.delete(key);
+        // OpenCode 2 reports the end of a turn only through this event
+        if (rec) {
+          if (rec.state !== "error") rec.state = "idle";
+          rec.currentAction = undefined;
+        }
         ctx.store.ingest({
           harness: HARNESS,
           type: "task_completed",
           sessionId: sid,
+          currentAction: "",
         });
         drainQueue(ctx);
       } else if (ctx.state.guestHost.has(sid)) {

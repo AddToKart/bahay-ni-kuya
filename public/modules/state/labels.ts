@@ -8,7 +8,7 @@ export function sessionKey(harness: string, sessionId: string): string {
 
 /** Display label for a session, including the `↳ parent` subagent form. */
 export function labelForSession(s: SessionView, parent: SessionView | undefined): string {
-  const title = (s.title ?? "").trim();
+  const title = (s.name ?? s.title ?? "").trim();
   const parentName = parent
     ? parent.source === "adapter" && parent.title
       ? parent.title
@@ -17,6 +17,14 @@ export function labelForSession(s: SessionView, parent: SessionView | undefined)
   if (parent) return `↳ ${parentName}`;
   if (!title) return s.harness;
   return title.toLowerCase().startsWith(s.harness.toLowerCase()) ? title : `${s.harness} (${title})`;
+}
+
+/** Short name shown under a sprite and in the roster. */
+export function displayName(s: SessionView, sub: boolean): string {
+  const title = (s.name ?? s.title ?? "").trim();
+  if (title) return title;
+  if (sub) return "subagent";
+  return s.housemateKey?.split(/[:/]/).pop() || s.harness;
 }
 
 /** Assigns the next 0-based display instance slot for a harness. */

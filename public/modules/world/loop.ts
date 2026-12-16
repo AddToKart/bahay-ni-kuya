@@ -1,7 +1,7 @@
 // requestAnimationFrame driver: camera update, autonomous POI life, movement, paint.
 
 import type { HouseLifeManager } from "../../life.js";
-import type { MapRenderer } from "../../canvas/renderer.js";
+import type { MapRenderer } from "../canvas/renderer.js";
 import type { Point } from "../../nav.js";
 import type { Char } from "../state/types.js";
 import { step } from "./movement.js";

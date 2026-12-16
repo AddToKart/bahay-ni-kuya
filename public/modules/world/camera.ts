@@ -1,35 +1,26 @@
-// CCTV camera presets plus pointer drag and wheel zoom on the scene canvas.
+// CCTV camera buttons and keys, pointer drag and wheel zoom on the scene canvas.
 
-import type { MapRenderer } from "../../canvas/renderer.js";
-
-export const SCENE_W = 672;
-export const SCENE_H = 432;
-
-const CAM_CONFIGS: Record<string, { x: number; y: number; zoom: number; label: string }> = {
-  all: { x: 336, y: 216, zoom: 1.15, label: "CAM ALL - BAHAY NI KUYA" },
-  office: { x: 512, y: 88, zoom: 2.2, label: "CAM 3 - OFFICE" },
-  living: { x: 288, y: 88, zoom: 2.2, label: "CAM 2 - LIVING ROOM" },
-  bedroom: { x: 96, y: 88, zoom: 2.2, label: "CAM 1 - BEDROOM" },
-  kitchen: { x: 256, y: 320, zoom: 2.2, label: "CAM 4 - KITCHEN" },
-  gameroom: { x: 464, y: 320, zoom: 2.2, label: "CAM 5 - GAME ROOM" },
-  confession: { x: 72, y: 330, zoom: 2.4, label: "CAM 6 - CONFESSION ROOM" },
-};
+import { MAX_ZOOM, MIN_ZOOM, type MapRenderer } from "../canvas/renderer.js";
 
 let getRenderer: (() => MapRenderer | null) | null = null;
 let didMove = false;
 
+function markActive(view: string): void {
+  document.querySelectorAll<HTMLButtonElement>(".cam-btn[data-cam]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.cam === view);
+    b.setAttribute("aria-pressed", String(b.dataset.cam === view));
+  });
+}
+
 export function selectCamera(camKey: string): void {
-  document.querySelectorAll(".cam-btn").forEach((b) => b.classList.remove("active"));
-  const btn = document.querySelector<HTMLButtonElement>(`.cam-btn[data-cam="${camKey}"]`);
-  btn?.classList.add("active");
-  const cfg = CAM_CONFIGS[camKey] || CAM_CONFIGS.all;
-  const renderer = getRenderer?.() ?? null;
-  if (renderer) {
-    renderer.camera.targetX = cfg.x;
-    renderer.camera.targetY = cfg.y;
-    renderer.camera.targetZoom = cfg.zoom;
-    renderer.camera.activeCamLabel = cfg.label;
-  }
+  markActive(camKey);
+  getRenderer?.()?.setView(camKey);
+}
+
+/** Track one housemate with the camera. */
+export function followHousemate(key: string, name: string): void {
+  markActive("");
+  getRenderer?.()?.follow(key, name);
 }
 
 /** True when the last pointer gesture on the canvas panned the camera (suppresses click). */
@@ -37,32 +28,66 @@ export function didCameraDrag(): boolean {
   return didMove;
 }
 
+function release(renderer: MapRenderer): void {
+  renderer.camera.view = "free";
+  renderer.camera.follow = null;
+  renderer.camera.activeCamLabel = "MANUAL CAMERA";
+  markActive("");
+}
+
+function clampTarget(renderer: MapRenderer): void {
+  const cam = renderer.camera;
+  cam.targetX = Math.max(0, Math.min(renderer.map.width * 16, cam.targetX));
+  cam.targetY = Math.max(0, Math.min(renderer.map.height * 16, cam.targetY));
+}
+
+function zoomBy(renderer: MapRenderer, factor: number, clientX?: number, clientY?: number): void {
+  const cam = renderer.camera;
+  const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.targetZoom * factor));
+  if (clientX !== undefined && clientY !== undefined && !cam.follow) {
+    // Keep the point under the cursor still while zooming
+    const at = renderer.screenToWorld(clientX, clientY);
+    cam.targetX = at.x + (cam.x - at.x) * (cam.zoom / next);
+    cam.targetY = at.y + (cam.y - at.y) * (cam.zoom / next);
+    clampTarget(renderer);
+  }
+  cam.targetZoom = next;
+  if (!cam.follow) release(renderer);
+}
+
 export function initCamera(rendererRef: () => MapRenderer | null): void {
   getRenderer = rendererRef;
   const canvas = document.getElementById("scene") as HTMLCanvasElement;
 
-  let isDragging = false;
-  let dragStartX = 0;
-  let dragStartY = 0;
-  let dragCamStartX = 0;
-  let dragCamStartY = 0;
+  let drag: { id: number; x: number; y: number; camX: number; camY: number } | null = null;
 
-  canvas.addEventListener("mousedown", (e) => {
-    if (e.button === 0) {
-      isDragging = true;
-      didMove = false;
-      dragStartX = e.clientX;
-      dragStartY = e.clientY;
-      const renderer = getRenderer?.() ?? null;
-      if (renderer) {
-        dragCamStartX = renderer.camera.targetX;
-        dragCamStartY = renderer.camera.targetY;
-      }
-    }
+  canvas.addEventListener("pointerdown", (e) => {
+    const renderer = getRenderer?.() ?? null;
+    if (e.button !== 0 || !renderer) return;
+    didMove = false;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, camX: renderer.camera.x, camY: renderer.camera.y };
   });
+  const end = () => {
+    drag = null;
+    canvas.classList.remove("dragging");
+  };
+  window.addEventListener("pointerup", end);
+  window.addEventListener("pointercancel", end);
 
-  window.addEventListener("mouseup", () => {
-    isDragging = false;
+  window.addEventListener("pointermove", (e) => {
+    const renderer = getRenderer?.() ?? null;
+    if (!drag || !renderer || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!didMove && Math.hypot(dx, dy) <= 4) return;
+    didMove = true;
+    canvas.classList.add("dragging");
+    release(renderer);
+    renderer.camera.targetX = drag.camX - dx / renderer.camera.zoom;
+    renderer.camera.targetY = drag.camY - dy / renderer.camera.zoom;
+    clampTarget(renderer);
+    renderer.camera.x = renderer.camera.targetX;
+    renderer.camera.y = renderer.camera.targetY;
   });
 
   canvas.addEventListener(
@@ -70,52 +95,36 @@ export function initCamera(rendererRef: () => MapRenderer | null): void {
     (e) => {
       e.preventDefault();
       const renderer = getRenderer?.() ?? null;
-      if (!renderer) return;
-      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
-      const newZoom = Math.max(1.0, Math.min(3.5, renderer.camera.targetZoom * zoomFactor));
-      renderer.camera.targetZoom = Math.round(newZoom * 100) / 100;
+      if (renderer) zoomBy(renderer, e.deltaY < 0 ? 1.18 : 0.85, e.clientX, e.clientY);
     },
     { passive: false },
   );
 
-  canvas.addEventListener("mousemove", (e) => {
-    const renderer = getRenderer?.() ?? null;
-    if (isDragging && renderer) {
-      const dx = e.clientX - dragStartX;
-      const dy = e.clientY - dragStartY;
-      if (Math.hypot(dx, dy) > 4) {
-        didMove = true;
-        const rect = canvas.getBoundingClientRect();
-        const worldDx = (dx * (SCENE_W / rect.width)) / renderer.camera.zoom;
-        const worldDy = (dy * (SCENE_H / rect.height)) / renderer.camera.zoom;
-        renderer.camera.targetX = Math.max(50, Math.min(620, dragCamStartX - worldDx));
-        renderer.camera.targetY = Math.max(40, Math.min(390, dragCamStartY - worldDy));
-        renderer.camera.x = renderer.camera.targetX;
-        renderer.camera.y = renderer.camera.targetY;
-      }
-    }
+  document.getElementById("zoom-in")?.addEventListener("click", () => {
+    const renderer = getRenderer?.();
+    if (renderer) zoomBy(renderer, 1.3);
   });
-
-  canvas.addEventListener("mouseleave", () => {
-    isDragging = false;
+  document.getElementById("zoom-out")?.addEventListener("click", () => {
+    const renderer = getRenderer?.();
+    if (renderer) zoomBy(renderer, 1 / 1.3);
   });
 
   (window as any).selectCamera = selectCamera;
 
-  document.querySelectorAll<HTMLButtonElement>(".cam-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      selectCamera(btn.dataset.cam || "all");
-    });
-  });
-}
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>(".cam-btn[data-cam]")];
+  for (const btn of buttons) btn.addEventListener("click", () => selectCamera(btn.dataset.cam || "all"));
 
-export function clientToWorld(clientX: number, clientY: number, renderer: MapRenderer | null): { x: number; y: number } {
-  if (!renderer) return { x: 0, y: 0 };
-  const canvas = document.getElementById("scene") as HTMLCanvasElement;
-  const rect = canvas.getBoundingClientRect();
-  const screenX = (clientX - rect.left) * (SCENE_W / rect.width);
-  const screenY = (clientY - rect.top) * (SCENE_H / rect.height);
-  const worldX = (screenX - SCENE_W / 2) / renderer.camera.zoom + renderer.camera.x;
-  const worldY = (screenY - SCENE_H / 2) / renderer.camera.zoom + renderer.camera.y;
-  return { x: worldX, y: worldY };
+  // 0 = whole house, 1-9 = rooms in channel order, +/- zoom
+  window.addEventListener("keydown", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+    if (document.querySelector(".modal-backdrop:not([hidden])")) return;
+    const renderer = getRenderer?.() ?? null;
+    if (/^[0-9]$/.test(event.key)) {
+      const btn = buttons[Number(event.key)];
+      if (btn) selectCamera(btn.dataset.cam || "all");
+    } else if (renderer && (event.key === "+" || event.key === "=")) zoomBy(renderer, 1.3);
+    else if (renderer && event.key === "-") zoomBy(renderer, 1 / 1.3);
+  });
 }

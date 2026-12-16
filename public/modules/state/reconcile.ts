@@ -4,7 +4,7 @@ import type { HouseLifeManager, POI } from "../../life.js";
 import type { KuyaLayer } from "../../kuya.js";
 import type { RoomId } from "../../map.js";
 import type { Point } from "../../nav.js";
-import { labelForSession, nextInstanceIndex, sessionKey } from "./labels.js";
+import { displayName, labelForSession, nextInstanceIndex, sessionKey } from "./labels.js";
 import { visibleSessions, type Char, type CharMeta, type Desired, type SessionView, type Snapshot } from "./types.js";
 import type { Action, Facing } from "../../anim.js";
 
@@ -24,6 +24,7 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
 
   const byKey = new Map<string, SessionView>();
   for (const s of visible) byKey.set(sessionKey(s.harness, s.sessionId), s);
+  const names = new Map<string, string>();
 
   const desired = new Map<string, Desired>();
   const harnessInstances = new Map<string, number>();
@@ -41,6 +42,7 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
     const parentKey = parent ? sessionKey(parent.harness, parent.sessionId) : null;
     const sub = parentKey !== null;
     const label = labelForSession(s, parent);
+    names.set(key, displayName(s, sub));
 
     const instanceIndex = sub ? 0 : nextInstanceIndex(s.harness, harnessInstances);
 
@@ -148,7 +150,7 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
     }
     if (d.evicting) {
       targetX = 26 * 16 + 8;
-      targetY = 26 * 16 + 14;
+      targetY = 35 * 16 + 14;
     }
     const poiFacing: Facing = poi ? poi.facing : "down";
     const poiAction: Action = poi
@@ -166,9 +168,9 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
       let spawnY = 11 * 16 + 14;
 
       if (d.arriving) {
-        // Front door (D1): the south exterior opening at (26,26), walking north.
+        // Yard gate: housemates walk up the path and in through the front door.
         spawnX = 26 * 16 + 8;
-        spawnY = 26 * 16 + 14;
+        spawnY = 35 * 16 + 14;
       } else if (d.sleeping) {
         spawnX = targetX;
         spawnY = targetY;
@@ -187,6 +189,7 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
         sleeping: d.sleeping,
         room: targetRoom,
         label: d.label,
+        name: names.get(d.key),
         state: d.state,
         working: d.working,
         blocked: d.blocked,
@@ -229,6 +232,7 @@ export function reconcile(snap: Snapshot, now: number, deps: ReconcileDeps): num
       const prevBlocked = c.blocked;
 
       c.label = d.label;
+      c.name = names.get(d.key);
       c.state = d.state;
       c.working = d.working;
       c.blocked = d.blocked;

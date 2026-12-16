@@ -12,6 +12,12 @@ interface StateLike {
 
 const POLL_MS = 3000;
 
+// The console's housemate menu already maps keys to names
+function housemateName(key: string): string {
+  const option = document.querySelector<HTMLOptionElement>(`#housemate-key option[value="${CSS.escape(key)}"]`);
+  return option?.textContent?.replace(/ \([^)]*\)$/, "") || key;
+}
+
 export class DiaryRoom {
   private token: string | null = null;
   private questions: QuestionView[] = [];
@@ -152,8 +158,8 @@ export class DiaryRoom {
 
     if (this.doneEl) this.doneEl.style.display = "none";
     this.show();
-    const meta = question.housemateKey ? `${question.kind} • ${question.housemateKey}` : question.kind;
-    this.headerEl.textContent = `ON AIR — ${meta}`;
+    const meta = question.housemateKey ? `${question.kind} • ${housemateName(question.housemateKey)}` : question.kind;
+    this.headerEl.textContent = meta;
     this.questionEl.textContent = question.text;
     this.optionsEl.innerHTML = "";
 
@@ -196,15 +202,15 @@ export class DiaryRoom {
       typingRow.style.gap = "8px";
       typingRow.style.padding = "6px 12px";
       typingRow.style.background = "rgba(167, 139, 250, 0.12)";
-      typingRow.style.borderLeft = "3px solid #a78bfa";
+      typingRow.style.borderLeft = "3px solid #62c4ba";
       typingRow.style.borderRadius = "4px";
       typingRow.style.margin = "6px 0";
 
       const txt = document.createElement("span");
       txt.style.fontStyle = "italic";
-      txt.style.color = "#c4b5fd";
+      txt.style.color = "#62c4ba";
       txt.style.fontSize = "11.5px";
-      txt.textContent = "✍️ HOUSEMATE is thinking & typing";
+      txt.textContent = "HOUSEMATE is thinking & typing";
 
       const dots = document.createElement("span");
       dots.className = "typing-indicator-dots";
@@ -314,7 +320,7 @@ export class DiaryRoom {
     this.currentSessionId = sessionId;
     if (housemateKey) this.currentHousemateKey = housemateKey;
     this.show();
-    if (this.headerEl) this.headerEl.textContent = `ON AIR — ${title || housemateKey || "Confession Room"}`;
+    if (this.headerEl) this.headerEl.textContent = title || (housemateKey ? housemateName(housemateKey) : "Confession Room");
     if (this.questionEl) this.questionEl.textContent = "Speaking with Kuya in the Confession Room…";
     if (this.optionsEl) this.optionsEl.innerHTML = "";
     if (this.textEl) {

@@ -119,9 +119,8 @@ export class HouseManager {
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-selected", String(house.id === this.activeHouseId));
 
-      const icon = house.id === "global" ? "🌐" : "📁";
-      const label = document.createElement("span");
-      label.textContent = `${icon} ${house.label}`;
+        const label = document.createElement("span");
+      label.textContent = house.label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "");
       tab.appendChild(label);
 
       if (house.id !== "global") {
@@ -149,7 +148,7 @@ export class HouseManager {
     const addBtn = document.createElement("button");
     addBtn.className = "house-tab house-tab-add";
     addBtn.id = "btn-new-house";
-    addBtn.textContent = "➕ New House";
+    addBtn.textContent = "+ New house";
     addBtn.title = "Create a new project house";
     addBtn.addEventListener("click", () => this.openNewHouseModal());
     this.tabsContainer.appendChild(addBtn);

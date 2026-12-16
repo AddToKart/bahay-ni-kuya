@@ -9,18 +9,16 @@ When an OpenCode housemate is given a coding task, Kuya announces it over the PA
 ## Architecture & Layout
 
 ```
-+-----------------------------------------------------------------------------------------+
-|                                      BAHAY NI KUYA                                      |
-+--------------------------+------------------------------+-------------------------------+
-|       BEDROOM (Bunk beds)|       HALLWAY (Checkered)    |      OFFICE (Desks & Mon.)    |
-|   Zzz sleeping housemates|    Walkable A* navigation    |   8 primary + 4 subagent desks|
-+--------------------------+------------------------------+-------------------------------+
-|      LIVING ROOM (Sofa)  |       HALLWAY                |      KITCHEN (Sink & Stove)   |
-|   CRT TV, Bookshelf Nook |   Camera HUD & Ticker        |   Cooking, dishes, dining     |
-+--------------------------+------------------------------+-------------------------------+
-|      GAME ROOM (Pool)    |   CONFESSION ROOM (Spotlight)|      GARDEN & GYM (Treadmill) |
-|   Pool table, 2 Arcades  |   Solitary chair, ! emote    |   Potted foliage, workout     |
-+--------------------------+------------------------------+-------------------------------+
++----------+-------------+------------------+---------------+
+| BEDROOM  | LIVING ROOM |      OFFICE      | HEAD OF HOUSE |
++----------+-------------+------------------+---------------+
+|                        HALLWAY                            |
++------------+---------+-----------+--------+---------------+
+| CONFESSION | KITCHEN | GAME ROOM | GARDEN | ACTIVITY AREA |
+|    ROOM    |         |           | & GYM  |               |
++------------+---------+---  door  -+-------+---------------+
+|   POOL               |   path    |   GARDEN & LANAI       |
++----------------------+-- gate  --+------------------------+
 ```
 
 ### Visual Preview & Verification
@@ -31,10 +29,11 @@ For visual walkthroughs, camera channel descriptions, and manual verification st
 ## Features
 
 - **3/4 Top-Down Pixel View**: 16px procedural tiles rendered at crisp 3x integer scale via Canvas 2D.
-- **7 Thematic Rooms**: Bedroom (bunks), Living Room (TV & sofa), Office (12 workstations), Kitchen (sink, stove, fridge, dining), Game Room (pool, arcades), Gym & Garden, Confession Room (spotlight beam), and a connecting checkered hallway.
+- **A bigger house**: Bedroom, Living Room, Office (12 workstations), Head of House suite, Kitchen, Game Room, Gym, Activity Area, Confession Room, and a front yard with a pool and garden, joined by a checkered hallway.
+- **Control-booth UI**: a housemate roster (click to follow), camera channels, drag to pan, wheel to zoom, and daylight that follows your clock.
 - **A\* Pathfinding & 4-Direction Animations**: Smooth movement with door navigation, seating reservations, capacity enforcement, and zero wall-clipping.
 - **Autonomous House Life**: Idle housemates cook, wash dishes, watch TV, play pool, read books, work out, and sleep with floating `Zzz` bubbles. Anti-repetition and anti-pileup weighting keep all rooms lively.
-- **Kuya Announcement Layer**: Sequential Taglish banner announcements with template variables (`config/kuya-lines.json`), day counter ("Day N in the house"), room camera presets (`ALL`, `OFFICE`, `LIVING`, `BEDROOM`, `KITCHEN`, `GAME`, `CONFESSION`), and optional Web Speech TTS.
+- **Kuya Announcement Layer**: Sequential Taglish banner announcements with template variables (`config/kuya-lines.json`), day counter ("Day N in the house"), camera channels for every area (keys `0`–`9`), and optional Web Speech TTS.
 - **Headless Dispatcher & Worktree Isolation**: Dispatches tasks to OpenCode in git worktrees (`kuya/opencode-task_{id}` for headless jobs, `kuya/<name>-<id>` for summoned housemates) with real-time stdout/stderr log tailing and `git diff --stat` summaries. A worktree is removed only when its task changed nothing; otherwise it is kept with its branch for you to review and merge.
 - **Dispatch Security**: Mandatory loopback binding (`127.0.0.1`), Host & Origin validation on every route including `/ws` and `/event`, a 64-char hex Bearer token stored in `%USERPROFILE%\.bahay-ni-kuya\token`, and allowlisted repository roots. Tool auto-approval for housemates is off unless you tick it. Other programs running on this PC as you are trusted: they can read the token.
 - **Model Context Protocol (MCP) Server**: Stdio MCP server (`bun run mcp`) exposing `kuya_list_housemates`, `kuya_assign_task`, `kuya_task_status`, and `kuya_cancel_task` with a delegation depth limit (recursion beyond 2 levels is blocked).

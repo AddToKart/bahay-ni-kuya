@@ -155,7 +155,7 @@ export class HamonPanel {
       } else if (task.status === "blocked") {
         statusBadge.style.background = "#d97706";
       } else {
-        statusBadge.style.background = "#7c3aed";
+        statusBadge.style.background = "#2e8c8c";
       }
     }
 
@@ -166,7 +166,7 @@ export class HamonPanel {
 
     const goalEl = document.getElementById("hamon-modal-goal");
     if (goalEl) {
-      goalEl.textContent = `🎯 Mission Goal: ${task.goal}`;
+      goalEl.textContent = `Mission Goal: ${task.goal}`;
     }
 
     const rushBadge = document.getElementById("hamon-modal-rush-badge");
@@ -178,7 +178,7 @@ export class HamonPanel {
     if (subtasksContainer) {
       if (task.rushMode && Array.isArray(task.subtasks) && task.subtasks.length > 0) {
         subtasksContainer.style.display = "flex";
-        subtasksContainer.innerHTML = `<div style="font-size:10px; font-weight:700; color:#c4b5fd; text-transform:uppercase; margin-bottom:4px;">⚡ Kuya's Parallel Subtask Assignments:</div>`;
+        subtasksContainer.innerHTML = `<div style="font-size:10px; font-weight:700; color:#62c4ba; text-transform:uppercase; margin-bottom:4px;">Kuya's Parallel Subtask Assignments:</div>`;
         for (const st of task.subtasks) {
           const row = document.createElement("div");
           row.style.display = "flex";
@@ -191,7 +191,7 @@ export class HamonPanel {
 
           const titleCol = document.createElement("div");
           titleCol.style.color = "#f1f5f9";
-          titleCol.innerHTML = `<strong>🦫 ${escapeHtml(st.memberName)}</strong> [<code>${escapeHtml(st.agent)}</code>]: <span>${escapeHtml(st.title)}</span>`;
+          titleCol.innerHTML = `<strong>${escapeHtml(st.memberName)}</strong> [<code>${escapeHtml(st.agent)}</code>]: <span>${escapeHtml(st.title)}</span>`;
 
           const stStatusBadge = document.createElement("span");
           stStatusBadge.style.fontSize = "9px";
@@ -204,15 +204,15 @@ export class HamonPanel {
           if (task.status === "done" || st.completed) {
             stStatusBadge.style.background = "#059669";
             stStatusBadge.style.color = "#ffffff";
-            stStatusBadge.textContent = "✅ DONE";
+            stStatusBadge.textContent = "DONE";
           } else if (stMember?.state === "error" || stMember?.lastError) {
             stStatusBadge.style.background = "#dc2626";
             stStatusBadge.style.color = "#ffffff";
-            stStatusBadge.textContent = "🛑 ERROR";
+            stStatusBadge.textContent = "ERROR";
           } else {
-            stStatusBadge.style.background = "#7c3aed";
+            stStatusBadge.style.background = "#2e8c8c";
             stStatusBadge.style.color = "#ffffff";
-            stStatusBadge.textContent = "⚡ WORKING";
+            stStatusBadge.textContent = "WORKING";
           }
 
           row.append(titleCol, stStatusBadge);
@@ -239,7 +239,7 @@ export class HamonPanel {
         const nameSpan = document.createElement("span");
         nameSpan.style.fontWeight = "600";
         nameSpan.style.color = "#f8fafc";
-        nameSpan.textContent = `🦫 ${m.name}`;
+        nameSpan.textContent = `${m.name}`;
 
         const agentSpan = document.createElement("span");
         agentSpan.style.color = "#94a3b8";
@@ -256,23 +256,23 @@ export class HamonPanel {
         if (task.status === "done" || m.state === "done") {
           stateSpan.style.background = "#059669";
           stateSpan.style.color = "#ffffff";
-          stateSpan.textContent = "✅ DONE";
+          stateSpan.textContent = "DONE";
         } else if (m.state === "error" || m.lastError) {
           stateSpan.style.background = "#dc2626";
           stateSpan.style.color = "#ffffff";
-          stateSpan.textContent = "🛑 ERROR";
+          stateSpan.textContent = "ERROR";
         } else if (m.state === "working") {
           stateSpan.style.background = "#059669";
           stateSpan.style.color = "#ffffff";
-          stateSpan.textContent = "⚡ WORKING";
+          stateSpan.textContent = "WORKING";
         } else if (m.state === "standby") {
-          stateSpan.style.background = "#7c3aed";
+          stateSpan.style.background = "#2e8c8c";
           stateSpan.style.color = "#ffffff";
-          stateSpan.textContent = "⏳ STANDBY";
+          stateSpan.textContent = "STANDBY";
         } else if (m.state === "blocked") {
           stateSpan.style.background = "#dc2626";
           stateSpan.style.color = "#ffffff";
-          stateSpan.textContent = "🛑 BLOCKED";
+          stateSpan.textContent = "BLOCKED";
         } else {
           stateSpan.style.background = "#475569";
           stateSpan.style.color = "#cbd5e1";
@@ -285,9 +285,9 @@ export class HamonPanel {
 
         const inspectBadge = document.createElement("span");
         inspectBadge.style.fontSize = "9px";
-        inspectBadge.style.color = "#818cf8";
+        inspectBadge.style.color = "#ffd27a";
         inspectBadge.style.marginLeft = "2px";
-        inspectBadge.textContent = "🔍";
+        inspectBadge.textContent = "View";
 
         pill.append(nameSpan, agentSpan, stateSpan, inspectBadge);
         rosterEl.appendChild(pill);
@@ -325,12 +325,12 @@ export class HamonPanel {
             entryEl.style.background = "rgba(240, 163, 58, 0.08)";
             entryEl.style.borderLeft = "3px solid #f0a33a";
             speakerSpan.style.color = "#f0a33a";
-            speakerSpan.textContent = `🎙️ KUYA`;
+            speakerSpan.textContent = `KUYA`;
           } else {
             entryEl.style.background = "rgba(30, 41, 59, 0.5)";
-            entryEl.style.borderLeft = "3px solid #818cf8";
-            speakerSpan.style.color = "#818cf8";
-            speakerSpan.textContent = `🦫 ${entry.name} [agent: ${entry.agent}]`;
+            entryEl.style.borderLeft = "3px solid #ffd27a";
+            speakerSpan.style.color = "#ffd27a";
+            speakerSpan.textContent = `${entry.name} [agent: ${entry.agent}]`;
           }
 
           header.append(speakerSpan, timeSpan);
@@ -339,7 +339,8 @@ export class HamonPanel {
           body.style.whiteSpace = "pre-wrap";
           body.style.wordBreak = "break-word";
           body.style.color = "#cbd5e1";
-          body.textContent = entry.text;
+          // No emoji in the UI (DESIGN.md)
+          body.textContent = entry.text.replace(/[\p{Extended_Pictographic}\uFE0F]\s?/gu, "");
 
           // Highlight verification pass / fail
           if (entry.text.includes("VERIFICATION_PASSED")) {
@@ -381,7 +382,7 @@ export class HamonPanel {
           hamonErrorTitle.textContent = `${category}: ${erroredMembers.map((m) => `${m.name} [${m.agent}]`).join(", ")}`;
         }
         if (hamonErrorDetail) {
-          hamonErrorDetail.textContent = `${firstErr}\n\n💡 Tip: Check provider status and model configuration, or click 'Retry Hamon' to try again.`;
+          hamonErrorDetail.textContent = `${firstErr}\n\nTip: Check provider status and model configuration, or click 'Retry Hamon' to try again.`;
         }
       } else {
         hamonErrorBanner.style.display = "none";
@@ -397,7 +398,7 @@ export class HamonPanel {
     if (retryBtn) {
       if (task.status === "blocked" || erroredMembers.length > 0) {
         retryBtn.style.display = "inline-block";
-        retryBtn.textContent = `🔄 Retry Hamon (+1 Round)`;
+        retryBtn.textContent = `Retry Hamon (+1 Round)`;
       } else {
         retryBtn.style.display = "none";
       }
@@ -405,11 +406,11 @@ export class HamonPanel {
 
     if (approveBtn) {
       if (task.status === "done") {
-        approveBtn.textContent = "✅ Approved (Concluded)";
+        approveBtn.textContent = "Approved (Concluded)";
         approveBtn.disabled = true;
         approveBtn.style.opacity = "0.6";
       } else {
-        approveBtn.textContent = "✅ Approve & Mark Done";
+        approveBtn.textContent = "Approve & Mark Done";
         approveBtn.disabled = false;
         approveBtn.style.opacity = "1";
       }
@@ -425,7 +426,7 @@ export class HamonPanel {
       if (task.members.length > 1) {
         const allOpt = document.createElement("option");
         allOpt.value = "all";
-        allOpt.textContent = "👥 All Builders (Kuya / Rush Mode AI Delegated)";
+        allOpt.textContent = "All Builders (Kuya / Rush Mode AI Delegated)";
         followupTarget.appendChild(allOpt);
       }
       for (const m of task.members) {

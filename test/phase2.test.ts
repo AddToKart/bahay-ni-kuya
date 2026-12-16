@@ -363,4 +363,95 @@ describe("Phase 2 — PBB states and events", () => {
     expect(store.snapshot(Date.now()).sessions.find((s) => s.housemateKey === key)?.state).toBe("idle");
     await housemates.stop();
   });
+
+  it("clears a pending permission when the turn is cancelled", async () => {
+    const store = new Store();
+    const fakeClient = {
+      createSession: async () => ({ id: "mock_cancel" }),
+      streamEvents: () => {},
+      abort: async () => true,
+      promptAsync: async () => {},
+    };
+    const housemates = new Housemates(store, { ensure: async () => fakeClient as any, stop: async () => {}, client: fakeClient as any } as any);
+    const { housemate } = await housemates.summon({ name: "Canceller", agent: "build", model: { providerID: "openai", modelID: "gpt-4" }, projectRoot: process.cwd(), useWorktree: false });
+    await housemates.assignTask(housemate.key, "edit something");
+    (housemates as any).onEvent({ type: "permission.asked", properties: { id: "per_1", sessionID: "mock_cancel", permission: "edit" } });
+    expect(store.snapshot(Date.now()).questions.length).toBe(1);
+    (housemates as any).onEvent({ type: "session.idle", properties: { sessionID: "mock_cancel" } });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(store.snapshot(Date.now()).questions.length).toBe(0);
+    await housemates.stop();
+  });
+
+  it("marks the housemate idle when only session.idle arrives (OpenCode 2)", async () => {
+    const store = new Store();
+    let promptAsyncCalledWith = "";
+    const fakeClient = {
+      createSession: async () => ({
+        id: "mock_session_task",
+        cost: 0,
+        tokens: { prompt: 0, completion: 0, total: 0 },
+      }),
+      streamEvents: () => {},
+      abort: async () => true,
+      promptAsync: async (_sid: string, _dir: string, input: any) => {
+        promptAsyncCalledWith = input.message;
+      },
+    };
+    const fakeSupervisor = {
+      ensure: async () => fakeClient as any,
+      stop: async () => {},
+      client: fakeClient as any,
+    };
+    const housemates = new Housemates(store, fakeSupervisor as any);
+    const result = await housemates.summon({
+      name: "TaskWorker",
+      agent: "build",
+      model: { providerID: "openai", modelID: "gpt-4" },
+      projectRoot: process.cwd(),
+      useWorktree: false,
+    });
+    const key = result.housemate.key;
+
+    // Initially arriving then idle
+    expect(housemates.get(key)?.state).toBe("arriving");
+
+    // Assign work task to housemate
+    const taskRes = await housemates.assignTask(key, "Fix login authentication error");
+    expect(taskRes.sessionId).toBe("mock_session_task");
+    expect(promptAsyncCalledWith).toBe("Fix login authentication error");
+    expect(housemates.get(key)?.state).toBe("working");
+    expect(store.snapshot(Date.now()).sessions.find((s) => s.housemateKey === key)?.state).toBe("working");
+
+    // OpenCode turn completes (session.status idle and session.idle event)
+    let completedTaskId = "";
+    let completedExitCode = -1;
+    housemates.onTaskCompleted = (taskId, exitCode) => {
+      completedTaskId = taskId;
+      completedExitCode = exitCode;
+    };
+
+    (housemates as any).onEvent({
+      type: "session.idle",
+      properties: {
+        sessionID: "mock_session_task",
+      },
+    });
+
+    expect(housemates.get(key)?.state).toBe("idle");
+    expect(completedTaskId).toBe(taskRes.taskId);
+    expect(completedExitCode).toBe(0);
+    expect(store.snapshot(Date.now()).sessions.find((s) => s.housemateKey === key)?.state).toBe("idle");
+    await housemates.stop();
+  });
+
+  it("does not let a late arrival reset a housemate who already has work", () => {
+    const store = new Store();
+    const base = { harness: "opencode", sessionId: "s_arrive", housemateKey: "hm_arrive" } as const;
+    const state = () => store.snapshot(Date.now()).sessions[0].state;
+    store.ingest({ ...base, type: "housemate_summoned", name: "Early" });
+    store.ingest({ ...base, type: "question_asked", id: "q_arrive", kind: "permission", text: "edit" });
+    store.ingest({ ...base, type: "housemate_arrived" });
+    expect(state()).toBe("in_confession");
+  });
 });

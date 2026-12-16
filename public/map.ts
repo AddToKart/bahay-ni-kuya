@@ -8,7 +8,11 @@ export type RoomId =
   | "confession"
   | "kitchen"
   | "gameroom"
-  | "gym";
+  | "gym"
+  | "hoh"
+  | "activity"
+  | "pool"
+  | "lanai";
 
 export interface RoomInfo {
   id: RoomId;

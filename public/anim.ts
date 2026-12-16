@@ -18,7 +18,8 @@ export type Action =
   | "arcade"
   | "exercise"
   | "water"
-  | "read";
+  | "read"
+  | "swim";
 
 export type Emote =
   | "thumbs_up"
@@ -141,6 +142,11 @@ export function resolveCharacterFrame(
         frameKey: `staff@${variant}/exercise-run-${frameIndex}`,
         flipX: false,
       };
+    }
+    case "swim": {
+      // Head and shoulders only; the renderer hides the rest below the water line
+      frameIndex = Math.floor(timeMs / 280) % 4;
+      return { frameKey: `staff@${variant}/idle-down-${frameIndex}`, flipX: false };
     }
     case "read": {
       frameIndex = Math.floor(timeMs / 400) % 3;

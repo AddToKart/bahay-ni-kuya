@@ -16,7 +16,9 @@ import { initCamera, selectCamera } from "./world/camera.js";
 import { initLoop } from "./world/loop.js";
 import { initTestWalk } from "./world/testwalk.js";
 import { initCard } from "./ui/card.js";
-import { buildLegend, fitCanvas, setConnected } from "./ui/hud.js";
+import { initRoster } from "./ui/roster.js";
+import { pixelateHeadings } from "./ui/pixelfont.js";
+import { buildLegend, setConnected } from "./ui/hud.js";
 import { applySnapshot, connect, getLastSnapshot, hasSnapshot, initTransport } from "./ui/transport.js";
 
 export function boot(): void {
@@ -34,7 +36,8 @@ export function boot(): void {
   const houseManager = new HouseManager((houseId) => {
     activeHouseId = houseId;
     const snap = getLastSnapshot();
-    if (snap) applySnapshot(snap);
+    // Redraw for the new house, but keep the house list we just fetched (the snapshot's may be older)
+    if (snap) applySnapshot({ ...snap, houses: undefined });
   });
   kuyaConsole.setHouseManager(houseManager);
 
@@ -56,10 +59,10 @@ export function boot(): void {
     diary,
   });
 
+  pixelateHeadings();
   buildLegend();
-  fitCanvas(renderer);
   setConnected(false);
-  window.addEventListener("resize", () => fitCanvas(renderer));
+  initRoster({ chars, charMeta, getRenderer });
 
   initCamera(getRenderer);
   initCard({

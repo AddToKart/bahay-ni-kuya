@@ -5,6 +5,7 @@ import type { ChatLine, SessionState, TokenUsage } from "./events.ts";
 import type { QuestionView } from "./questions.ts";
 
 export interface SessionView {
+  name?: string;
   harness: Harness;
   sessionId: string;
   parentId: string | null;

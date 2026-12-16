@@ -13,7 +13,7 @@ describe("Furniture validation", () => {
     const baselinePath = join(process.cwd(), "docs", "structure-baseline.json");
     expect(existsSync(baselinePath)).toBe(true);
     const baseline = JSON.parse(readFileSync(baselinePath, "utf8")) as { structure: { width: number; height: number } };
-    expect(baseline.structure.width).toBe(42);
-    expect(baseline.structure.height).toBe(27);
+    expect(baseline.structure.width).toBe(54);
+    expect(baseline.structure.height).toBe(36);
   });
 });

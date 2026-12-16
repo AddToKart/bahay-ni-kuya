@@ -95,6 +95,14 @@ export class ConfessionQueue {
     return null;
   }
 
+  /** Remove one question that can no longer be answered; promote if the chair freed. */
+  withdraw(id: string): QuestionView | null {
+    this.queue = this.queue.filter((q) => q.id !== id);
+    if (this.active?.id !== id) return null;
+    this.active = null;
+    return this.promote();
+  }
+
   /** Remove every question belonging to a dead session (and promote if the chair freed). */
   drop(sessionId: string): QuestionView | null {
     this.queue = this.queue.filter((q) => q.sessionId !== sessionId);

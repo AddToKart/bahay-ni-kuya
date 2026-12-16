@@ -7,26 +7,141 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <main class="page">
-      <header class="house-header">
-        <h1>Bahay ni Kuya</h1>
+    <main class="app">
+      <header class="topbar">
+        <h1 class="logo" data-pixel="BAHAY NI KUYA">Bahay ni Kuya</h1>
         <div id="house-tabs" class="house-tabs" role="tablist" aria-label="House selector"></div>
-        <span class="day-badge" id="day-counter">Day 1 in the House</span>
-        <p class="status" id="status" role="status" aria-live="polite">connecting…</p>
-        <span class="conn" id="conn" data-state="off" aria-label="disconnected"></span>
-        <button class="tts-btn" id="btn-tts" aria-label="Toggle Text-to-speech">🔇 TTS: OFF</button>
+        <div class="topbar-status">
+          <span class="day-badge" id="day-counter">Day 1 in the House</span>
+          <p class="status" id="status" role="status" aria-live="polite">connecting…</p>
+          <span class="conn-wrap"><span class="conn" id="conn" data-state="off" aria-label="disconnected"></span><span class="conn-text">Live</span></span>
+          <button class="tts-btn" id="btn-tts" aria-label="Toggle text-to-speech">Voice off</button>
+        </div>
       </header>
 
-      <div class="banner" id="banner" hidden>server offline — retrying</div>
+      <div class="banner" id="banner" hidden>Server offline, retrying</div>
 
-      <div class="kuya-banner" id="kuya-banner" hidden aria-live="assertive">
-        <span class="kuya-badge">📢 KUYA</span>
-        <span class="kuya-msg" id="kuya-msg">Please head to the office. You have an active task.</span>
+      <div class="workspace">
+        <div class="screen-column">
+          <div class="screen">
+            <div class="stage">
+              <canvas
+                id="scene"
+                role="img"
+                aria-label="Top-down pixel art view of Bahay ni Kuya and its front yard. Working housemates sit at office desks, idle ones move between the other rooms, and called ones wait in the confession room. The housemate list beside the view gives the same information as text."
+              ></canvas>
+            </div>
+
+            <div class="hud" aria-hidden="true">
+              <span class="hud-rec"><i></i>REC</span>
+              <span class="hud-cam" id="hud-cam">ALL CAMERAS</span>
+              <span class="hud-clock" id="hud-clock"></span>
+              <b class="hud-corner tl"></b><b class="hud-corner tr"></b><b class="hud-corner bl"></b><b class="hud-corner br"></b>
+            </div>
+
+            <div class="zoom-controls">
+              <button class="zoom-btn" id="zoom-in" aria-label="Zoom in">+</button>
+              <button class="zoom-btn" id="zoom-out" aria-label="Zoom out">−</button>
+            </div>
+
+            <div class="kuya-banner" id="kuya-banner" hidden aria-live="assertive">
+              <span class="kuya-badge" data-pixel="KUYA">KUYA</span>
+              <span class="kuya-msg" id="kuya-msg">Please head to the office. You have an active task.</span>
+            </div>
+
+            <div id="empty-house-overlay" hidden>
+              <div class="empty-house-content">
+                <p class="empty-house-msg">Walang tao. Summon a housemate to start the season.</p>
+                <button class="dispatch-btn" id="empty-house-summon">Summon housemate</button>
+              </div>
+            </div>
+
+            <div id="char-card" class="char-card" hidden aria-live="polite">
+              <div class="char-card-header">
+                <span class="char-card-icon" id="card-icon" hidden></span>
+                <div class="char-card-identity">
+                  <span class="char-card-harness" id="card-harness">opencode</span>
+                  <span class="char-card-badge" id="card-badge">working</span>
+                </div>
+                <button class="char-card-close" id="card-close" aria-label="Close card" hidden>&times;</button>
+              </div>
+              <div class="char-card-body">
+                <div class="char-card-row"><span class="char-card-label">Project</span><span class="char-card-value" id="card-project">—</span></div>
+                <div class="char-card-row"><span class="char-card-label">Agent</span><span class="char-card-value" id="card-agent">—</span></div>
+                <div class="char-card-row"><span class="char-card-label">Model</span><span class="char-card-value" id="card-model">—</span></div>
+                <div class="char-card-row"><span class="char-card-label">Tool</span><span class="char-card-value" id="card-tool">—</span></div>
+                <div class="char-card-row"><span class="char-card-label">Action</span><span class="char-card-value" id="card-action">—</span></div>
+                <div class="char-card-row" id="card-thought-row"><span class="char-card-label">Thought</span><span class="char-card-value" id="card-thought">—</span></div>
+                <div class="char-card-row"><span class="char-card-label">Subagents</span><span class="char-card-value" id="card-subagents">0</span></div>
+                <div class="char-card-pid" id="card-pid">PID —</div>
+                <div class="char-card-actions" id="card-actions" hidden>
+                  <button class="card-action primary" id="card-inspect">Inspect</button>
+                  <button class="card-action" id="card-call">Call</button>
+                  <button class="card-action" id="card-evict">Evict</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <nav class="channels" role="group" aria-label="CCTV camera feeds">
+            <button class="cam-btn active" data-cam="all" id="cam-all"><kbd>0</kbd>Whole house</button>
+            <button class="cam-btn" data-cam="office" id="cam-office"><kbd>1</kbd>Office</button>
+            <button class="cam-btn" data-cam="living" id="cam-living"><kbd>2</kbd>Living</button>
+            <button class="cam-btn" data-cam="bedroom" id="cam-bedroom"><kbd>3</kbd>Bedroom</button>
+            <button class="cam-btn" data-cam="kitchen" id="cam-kitchen"><kbd>4</kbd>Kitchen</button>
+            <button class="cam-btn" data-cam="gameroom" id="cam-gameroom"><kbd>5</kbd>Game</button>
+            <button class="cam-btn" data-cam="confession" id="cam-confession"><kbd>6</kbd>Confession</button>
+            <button class="cam-btn" data-cam="pool" id="cam-pool"><kbd>7</kbd>Pool</button>
+            <button class="cam-btn" data-cam="lanai" id="cam-lanai"><kbd>8</kbd>Garden</button>
+            <button class="cam-btn" data-cam="hoh" id="cam-hoh"><kbd>9</kbd>HOH</button>
+            <button class="cam-btn" data-cam="activity" id="cam-activity">Activity</button>
+            <button class="cam-btn" data-cam="gym" id="cam-gym">Gym</button>
+          </nav>
+        </div>
+
+        <div class="sidebar">
+          <section class="panel roster-panel" aria-labelledby="roster-title">
+            <div class="panel-head">
+              <h2 id="roster-title" data-pixel="HOUSEMATES">Housemates</h2>
+              <span class="count-pill" id="roster-count">0</span>
+            </div>
+            <ul class="roster" id="roster"></ul>
+          </section>
+
+          <section class="panel kuya-console" id="kuya-console" aria-labelledby="console-title">
+            <div class="panel-head">
+              <h2 id="console-title" data-pixel="KUYA CONSOLE">Kuya console</h2>
+              <span class="auth-pill" id="auth-status">Authenticated</span>
+            </div>
+            <div class="console-form">
+              <textarea id="task-prompt" placeholder="Give a housemate a task…" aria-label="Task for a housemate" rows="2"></textarea>
+              <select id="task-harness" aria-label="Housemate to assign"><option value="">Select Housemate to assign...</option></select>
+              <select id="task-cwd" aria-label="Project folder"><option value="">Select Project Folder...</option></select>
+              <button id="btn-submit-task" class="dispatch-btn wide">Assign task</button>
+              <div class="console-row">
+                <button id="btn-summon" class="dispatch-btn alt">Summon</button>
+                <button id="btn-collab" class="dispatch-btn alt">Lingguhang Hamon</button>
+              </div>
+              <div class="console-row p2-actions">
+                <select id="housemate-key" aria-label="House housemate"></select>
+                <button id="btn-call" class="dispatch-btn ghost">Call</button>
+                <button id="btn-evict" class="dispatch-btn ghost danger">Evict</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel tasks-container" aria-labelledby="tasks-title">
+            <div class="panel-head"><h2 id="tasks-title" data-pixel="TASKS">Tasks</h2></div>
+            <div id="tasks-list" class="tasks-list"><p class="empty-tasks">No tasks dispatched yet.</p></div>
+          </section>
+
+          <footer class="house-footer"><div class="legend" id="legend" aria-label="Legend"></div></footer>
+        </div>
       </div>
 
       <aside class="diary-panel" id="diary-panel" hidden aria-live="assertive" aria-label="Confession Room diary panel">
         <div class="diary-head">
-          <span class="diary-onair">● ON AIR</span>
+          <span class="diary-onair">ON AIR</span>
           <span class="diary-header" id="diary-header">—</span>
           <button class="diary-close" id="diary-close" aria-label="Close diary panel">×</button>
         </div>
@@ -35,128 +150,11 @@
         <textarea id="diary-text" rows="2" placeholder="Response for Kuya…"></textarea>
         <div class="diary-actions">
           <button class="diary-submit" id="diary-submit">Send</button>
-          <button class="diary-done" id="diary-done" style="display:none;">Done / Return to House</button>
+          <button class="diary-done" id="diary-done" style="display:none;">Done, return to house</button>
           <span class="diary-queue" id="diary-queue"></span>
         </div>
         <div class="diary-chat" id="diary-chat"></div>
       </aside>
-
-      <div class="stage">
-        <canvas
-          id="scene"
-          width="960"
-          height="580"
-          role="img"
-          aria-label="Pixel cross-section of the bahay ni kuya at dusk: a bedroom with bunk beds, a living room with a sofa and lamp, an office with two rows of desks, and a corridor joining them. Characters show each AI harness session; working sessions sit in the office, idle ones in the living room, and sleeping harnesses are in the bedroom."
-        ></canvas>
-
-        <div id="empty-house-overlay" hidden>
-          <div class="empty-house-content">
-            <div class="empty-house-icon">🏠</div>
-            <p class="empty-house-msg">Walang tao. Summon a housemate to start the season!</p>
-            <button class="dispatch-btn" id="empty-house-summon">🚪 Summon Housemate</button>
-          </div>
-        </div>
-
-        <div id="char-card" class="char-card" hidden aria-live="polite">
-          <div class="char-card-header">
-            <span class="char-card-icon" id="card-icon">🦫</span>
-            <div class="char-card-identity">
-              <span class="char-card-harness" id="card-harness">opencode</span>
-              <span class="char-card-badge" id="card-badge">working</span>
-            </div>
-            <button class="char-card-close" id="card-close" aria-label="Close card" hidden>&times;</button>
-          </div>
-          <div class="char-card-body">
-            <div class="char-card-row">
-              <span class="char-card-label">Project:</span>
-              <span class="char-card-value" id="card-project">—</span>
-            </div>
-            <div class="char-card-row">
-              <span class="char-card-label">Agent:</span>
-              <span class="char-card-value" id="card-agent">—</span>
-            </div>
-            <div class="char-card-row">
-              <span class="char-card-label">Model:</span>
-              <span class="char-card-value" id="card-model">—</span>
-            </div>
-            <div class="char-card-row">
-              <span class="char-card-label">Tool:</span>
-              <span class="char-card-value" id="card-tool">—</span>
-            </div>
-            <div class="char-card-row">
-              <span class="char-card-label">Action:</span>
-              <span class="char-card-value" id="card-action" style="color:#38bdf8; font-weight:600;">—</span>
-            </div>
-            <div class="char-card-row" id="card-thought-row">
-              <span class="char-card-label">Thought:</span>
-              <span class="char-card-value" id="card-thought" style="font-style:italic; color:#93c5fd; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">—</span>
-            </div>
-            <div class="char-card-row">
-              <span class="char-card-label">Subagents:</span>
-              <span class="char-card-value" id="card-subagents">0</span>
-            </div>
-            <div class="char-card-pid" id="card-pid">PID —</div>
-            <div class="char-card-actions" id="card-actions" hidden>
-              <button class="card-action" id="card-inspect" style="background:#6366f1; color:#fff; font-weight:600;">🔍 Inspect Instance</button>
-              <button class="card-action" id="card-call">📞 Call</button>
-              <button class="card-action" id="card-evict">🧳 Evict</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="cctv-controls">
-        <div class="cctv-cams" role="group" aria-label="CCTV Camera Feeds">
-          <span class="ctrl-label">CCTV:</span>
-          <button class="cam-btn active" data-cam="all" id="cam-all">ALL</button>
-          <button class="cam-btn" data-cam="office" id="cam-office">OFFICE</button>
-          <button class="cam-btn" data-cam="living" id="cam-living">LIVING</button>
-          <button class="cam-btn" data-cam="bedroom" id="cam-bedroom">BEDROOM</button>
-          <button class="cam-btn" data-cam="kitchen" id="cam-kitchen">KITCHEN</button>
-          <button class="cam-btn" data-cam="gameroom" id="cam-gameroom">GAME</button>
-          <button class="cam-btn" data-cam="confession" id="cam-confession">CONFESSION</button>
-        </div>
-        <div class="debug-actions">
-          <button class="debug-btn" id="btn-test-walk">🚶 Test Walk: Bedroom → Office</button>
-        </div>
-      </div>
-
-      <section class="kuya-console" id="kuya-console">
-        <div class="console-header">
-          <h2>Kuya Console & Task Dispatcher</h2>
-          <span class="auth-pill" id="auth-status">Authenticated</span>
-        </div>
-        <div class="console-form">
-          <textarea
-            id="task-prompt"
-            placeholder="Assign a task to an OpenCode housemate (e.g. build feature, write tests, refactor code)..."
-            rows="2"
-          ></textarea>
-          <div class="console-row">
-            <select id="task-harness" aria-label="Select Housemate to Assign">
-              <option value="">Select Housemate to assign...</option>
-            </select>
-            <select id="task-cwd" aria-label="Select Project Directory">
-              <option value="">Select Project Folder...</option>
-            </select>
-            <button id="btn-submit-task" class="dispatch-btn">🚀 Assign Task</button>
-          </div>
-          <div class="console-row p2-actions">
-            <button id="btn-summon" class="dispatch-btn">🚪 Summon</button>
-            <select id="housemate-key" aria-label="House housemate"></select>
-            <button id="btn-evict" class="dispatch-btn">🧳 Evict</button>
-            <button id="btn-call" class="dispatch-btn">📞 Call</button>
-            <button id="btn-collab" class="dispatch-btn" style="background:#7c3aed;">👥 Lingguhang Hamon</button>
-          </div>
-        </div>
-        <div class="tasks-container">
-          <div class="tasks-title">Dispatched Tasks</div>
-          <div id="tasks-list" class="tasks-list">
-            <p class="empty-tasks">No tasks dispatched yet.</p>
-          </div>
-        </div>
-      </section>
 
       <div class="modal-backdrop" id="summon-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="summon-title">
@@ -201,7 +199,7 @@
       <div class="modal-backdrop" id="new-house-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="new-house-title">
           <div class="summon-head">
-            <h3 id="new-house-title">📁 New Project House</h3>
+            <h3 id="new-house-title">New Project House</h3>
             <button class="summon-close" id="new-house-close" aria-label="Close">&times;</button>
           </div>
           <label class="summon-field">Project Folder Path
@@ -219,7 +217,7 @@
       <div class="modal-backdrop" id="call-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="call-title">
           <div class="summon-head">
-            <h3 id="call-title">📞 Call to Confession Room</h3>
+            <h3 id="call-title">Call to Confession Room</h3>
             <button class="summon-close" id="call-close" aria-label="Close">&times;</button>
           </div>
           <p class="summon-note" id="call-target-desc" style="margin-top: 0; margin-bottom: 12px;">
@@ -239,7 +237,7 @@
       <div class="modal-backdrop" id="collab-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="collab-title" style="max-width: 520px;">
           <div class="summon-head">
-            <h3 id="collab-title">👥 Lingguhang Hamon (Group Collaboration)</h3>
+            <h3 id="collab-title">Lingguhang Hamon (Group Collaboration)</h3>
             <button class="summon-close" id="collab-close" aria-label="Close">&times;</button>
           </div>
           <p class="summon-note" style="margin-top:0;">
@@ -253,27 +251,27 @@
           </label>
           <div class="summon-field">
             <label style="display:block; margin-bottom:6px; font-weight:600;">Team Members & Roles (Select 2 to 4)</label>
-            <div id="collab-members-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px;">
+            <div id="collab-members-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto; padding: 8px;">
               <!-- dynamically populated -->
             </div>
           </div>
 
-          <!-- ⚡ RUSH MODE TOGGLE & KUYA AI ORCHESTRATOR -->
-          <div style="background: rgba(124, 58, 237, 0.1); border: 1px solid rgba(124, 58, 237, 0.35); border-radius: 6px; padding: 12px; margin-top: 10px; margin-bottom: 10px;">
+          <!-- RUSH MODE TOGGLE & KUYA AI ORCHESTRATOR -->
+          <div style="padding: 12px; margin-top: 10px; margin-bottom: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; color: #f8fafc; font-size: 13px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; font-size: 13px;">
                 <input id="collab-rush-mode" type="checkbox" style="width: 16px; height: 16px; cursor: pointer;" checked />
-                <span>⚡ RUSH MODE (Kuya AI Orchestrator)</span>
+                <span>RUSH MODE (Kuya AI Orchestrator)</span>
               </label>
-              <span id="collab-rush-badge" style="background: #7c3aed; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 3px; text-transform: uppercase;">⚡ ON</span>
+              <span id="collab-rush-badge" style="font-size: 10px; font-weight: 700; padding: 2px 8px; text-transform: uppercase;">ON</span>
             </div>
-            <p id="collab-rush-desc" style="font-size: 11px; color: #94a3b8; margin: 0 0 10px 0; line-height: 1.4;">
+            <p id="collab-rush-desc" style="font-size: 11px; margin: 0 0 10px 0; line-height: 1.4;">
               Kuya AI acts as Meta-Orchestrator: analyzes your prompt, generates parallel subtasks with strict file boundaries, and has builders work simultaneously at their desks.
             </p>
 
-            <div id="collab-kuya-config" style="display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed rgba(124, 58, 237, 0.3); padding-top: 10px;">
+            <div id="collab-kuya-config" style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 11px; font-weight: 600; color: #c4b5fd;">🎙️ Kuya AI Engine Configuration:</span>
+                <span style="font-size: 11px; font-weight: 600;">Kuya AI Engine Configuration:</span>
               </div>
               <div class="summon-grid" style="margin-bottom: 0;">
                 <label class="summon-field" style="margin-bottom: 0;">Kuya Agent
@@ -295,68 +293,68 @@
           <p class="summon-error" id="collab-error" hidden></p>
           <div class="summon-actions">
             <button class="dispatch-btn summon-cancel" id="collab-cancel">Cancel</button>
-            <button class="dispatch-btn" id="collab-submit" style="background:#7c3aed;">🚀 Start Challenge</button>
+            <button class="dispatch-btn" id="collab-submit">Start Challenge</button>
           </div>
         </section>
       </div>
 
       <div class="modal-backdrop" id="hamon-details-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="hamon-details-title" style="max-width: 960px; width: 96%;">
-          <div class="summon-head" style="border-bottom-color: rgba(139, 92, 246, 0.4);">
-            <h3 id="hamon-details-title" style="color: #a78bfa;">👥 Lingguhang Hamon: Live Discussion & Progress</h3>
+          <div class="summon-head">
+            <h3 id="hamon-details-title">Lingguhang Hamon: Live Discussion & Progress</h3>
             <button class="summon-close" id="hamon-details-close" aria-label="Close">&times;</button>
           </div>
-          <div class="hamon-modal-summary" style="background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 4px; padding: 12px 14px; margin-bottom: 12px;">
+          <div class="hamon-modal-summary" style="padding: 12px 14px; margin-bottom: 12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span id="hamon-modal-status-badge" style="background:#7c3aed; color:#fff; font-size:10px; font-weight:700; padding:3px 10px; border-radius:3px; text-transform:uppercase;">HAMON: RUNNING</span>
-                <span id="hamon-modal-rush-badge" style="display:none; background:#f59e0b; color:#000; font-size:10px; font-weight:700; padding:3px 8px; border-radius:3px; text-transform:uppercase;">⚡ RUSH MODE</span>
+                <span id="hamon-modal-status-badge" style="font-size:10px; font-weight:700; padding:3px 10px; text-transform:uppercase;">HAMON: RUNNING</span>
+                <span id="hamon-modal-rush-badge" style="display:none; font-size:10px; font-weight:700; padding:3px 8px; text-transform:uppercase;">RUSH MODE</span>
               </div>
-              <span id="hamon-modal-step-badge" style="font-size:11px; color:#cbd5e1; font-weight:600;">Step: building | Attempt 1/3</span>
+              <span id="hamon-modal-step-badge" style="font-size:11px; font-weight:600;">Step: building | Attempt 1/3</span>
             </div>
-            <div id="hamon-modal-goal" style="font-size:12.5px; color:#f1f5f9; line-height:1.45; margin-bottom:10px; font-weight:500;"></div>
-            <div id="hamon-modal-subtasks" style="display:none; flex-direction:column; gap:6px; margin-bottom:10px; background:rgba(0,0,0,0.25); border:1px solid rgba(139,92,246,0.25); border-radius:4px; padding:8px 10px;"></div>
+            <div id="hamon-modal-goal" style="font-size:12.5px; line-height:1.45; margin-bottom:10px; font-weight:500;"></div>
+            <div id="hamon-modal-subtasks" style="display:none; flex-direction:column; gap:6px; margin-bottom:10px; padding:8px 10px;"></div>
             <div id="hamon-modal-roster" style="display:flex; flex-wrap:wrap; gap:8px; font-size:11px;"></div>
-            <div id="hamon-modal-error-banner" style="display:none; background: rgba(220, 38, 38, 0.15); border: 1px solid #ef4444; border-radius: 4px; padding: 10px 14px; margin-top: 10px;">
-              <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:11.5px; color: #f87171;">
-                <span style="font-size:15px;">🛑</span>
+            <div id="hamon-modal-error-banner" style="display:none; padding: 10px 14px; margin-top: 10px;">
+              <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:11.5px;">
+                <span style="font-size:15px;"></span>
                 <span id="hamon-modal-error-title">Housemate Encountered an Error</span>
               </div>
-              <div id="hamon-modal-error-detail" style="margin-top:4px; font-size:11px; font-family:var(--font-mono, monospace); line-height:1.4; color: #fecaca; white-space:pre-wrap; word-break:break-word;">
+              <div id="hamon-modal-error-detail" style="margin-top:4px; font-size:11px; font-family:var(--font-mono, monospace); line-height:1.4; white-space:pre-wrap; word-break:break-word;">
               </div>
             </div>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted);">Live Conversation & Handoff Logs</span>
-            <span id="hamon-modal-live-indicator" style="font-size:10px; color:#34d399; display:flex; align-items:center; gap:4px;">
-              <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#34d399;"></span> Live Updates
+            <span style="font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">Live Conversation & Handoff Logs</span>
+            <span id="hamon-modal-live-indicator" style="font-size:10px; display:flex; align-items:center; gap:4px;">
+              <span style="display:inline-block; width:6px; height:6px;"></span> Live Updates
             </span>
           </div>
 
-          <div id="hamon-details-log" style="background:#090d16; border:1px solid #1e293b; border-radius:4px; padding:14px; height:440px; min-height:360px; max-height:54vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-family:var(--font-mono, monospace); font-size:11px; line-height:1.45;">
+          <div id="hamon-details-log" style="padding:14px; height:min(440px, 32vh); min-height:140px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-family:var(--font-mono, monospace); font-size:11px; line-height:1.45;">
             <!-- Message entries populated dynamically -->
           </div>
 
           <!-- Kuya Follow-up & Task Steering Section -->
-          <div id="hamon-followup-section" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; background:rgba(30, 41, 59, 0.4); border:1px solid rgba(139, 92, 246, 0.25); border-radius:4px; padding:8px 10px;">
+          <div id="hamon-followup-section" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; padding:8px 10px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:10px; font-weight:700; color:#cbd5e1; text-transform:uppercase;">💬 Kuya's Follow-up & Direct Guidance:</span>
-              <span id="hamon-followup-hint" style="font-size:9.5px; color:var(--muted);">Instruct the team to continue, tweak, or add new features</span>
+              <span style="font-size:10px; font-weight:700; text-transform:uppercase;">Kuya's Follow-up & Direct Guidance:</span>
+              <span id="hamon-followup-hint" style="font-size:9.5px;">Instruct the team to continue, tweak, or add new features</span>
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
-              <input type="text" id="hamon-followup-input" placeholder="Instruct the team or housemates with follow-up directives..." style="flex:1; background:#090d16; border:1px solid #475569; color:#f8fafc; font-size:11px; padding:7px 10px; border-radius:3px;">
-              <select id="hamon-followup-target" style="background:#090d16; border:1px solid #475569; color:#f8fafc; font-size:11px; padding:6px 8px; border-radius:3px; max-width:180px;"></select>
-              <button class="dispatch-btn" id="hamon-followup-send-btn" style="background:#6366f1; color:#fff; font-size:11px; padding:7px 14px; white-space:nowrap; font-weight:600;">🚀 Send Directive</button>
+              <input type="text" id="hamon-followup-input" placeholder="Instruct the team or housemates with follow-up directives..." style="flex:1; font-size:11px; padding:7px 10px;">
+              <select id="hamon-followup-target" style="font-size:11px; padding:6px 8px; max-width:180px;"></select>
+              <button class="dispatch-btn" id="hamon-followup-send-btn" style="font-size:11px; padding:7px 14px; white-space:nowrap; font-weight:600;">Send Directive</button>
             </div>
           </div>
 
           <div class="summon-actions" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="dispatch-btn" id="hamon-modal-approve-btn" style="background:#10b981; color:#042f2e; font-weight:700; font-size:11px; padding:6px 14px;">✅ Approve & Mark Done</button>
-              <button class="dispatch-btn" id="hamon-modal-retry-btn" style="background:#8b5cf6; color:#ffffff; font-weight:700; font-size:11px; padding:6px 14px; display:none;">🔄 Retry Hamon (+1 Round)</button>
-              <button class="dispatch-btn" id="hamon-modal-call-active" style="background:#f59e0b; color:#000; font-weight:600; font-size:11px; padding:6px 14px;">📞 Call Active to Confession</button>
-              <button class="dispatch-btn summon-cancel" id="hamon-modal-cancel-task" style="font-size:11px; padding:6px 14px; border-color:#ef4444; color:#f87171;">Cancel Hamon</button>
+              <button class="dispatch-btn" id="hamon-modal-approve-btn" style="font-weight:700; font-size:11px; padding:6px 14px;">Approve & Mark Done</button>
+              <button class="dispatch-btn" id="hamon-modal-retry-btn" style="font-weight:700; font-size:11px; padding:6px 14px; display:none;">Retry Hamon (+1 Round)</button>
+              <button class="dispatch-btn" id="hamon-modal-call-active" style="font-weight:600; font-size:11px; padding:6px 14px;">Call Active to Confession</button>
+              <button class="dispatch-btn summon-cancel" id="hamon-modal-cancel-task" style="font-size:11px; padding:6px 14px;">Cancel Hamon</button>
             </div>
             <button class="dispatch-btn summon-cancel" id="hamon-modal-close-btn" style="font-size:11px; padding:6px 18px;">Close</button>
           </div>
@@ -366,108 +364,104 @@
       <!-- Agent Live Instance Inspector Modal -->
       <div class="modal-backdrop" id="agent-inspector-modal" hidden>
         <section class="summon-panel" role="dialog" aria-modal="true" aria-labelledby="inspector-title" style="max-width: 960px; width: 96%;">
-          <div class="summon-head" style="border-bottom-color: rgba(99, 102, 241, 0.4);">
+          <div class="summon-head">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span id="inspector-icon" style="font-size:22px;">🦫</span>
+              <span id="inspector-icon" style="font-size:22px;"></span>
               <div>
-                <h3 id="inspector-title" style="color: #818cf8; margin:0; font-size:15px;">Agent Inspector</h3>
-                <span id="inspector-subhead" style="font-size:11px; color:var(--muted);">OpenCode Native Instance</span>
+                <h3 id="inspector-title" style="margin:0; font-size:15px;">Agent Inspector</h3>
+                <span id="inspector-subhead" style="font-size:11px;">OpenCode Native Instance</span>
               </div>
             </div>
             <button class="summon-close" id="agent-inspector-close" aria-label="Close inspector">&times;</button>
           </div>
 
           <!-- Live Top Info Strip -->
-          <div style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 4px; padding: 10px 14px; margin-bottom: 12px; display:flex; flex-direction:column; gap:6px;">
+          <div style="padding: 10px 14px; margin-bottom: 12px; display:flex; flex-direction:column; gap:6px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span id="inspector-name-badge" style="font-size:13px; font-weight:700; color:#f8fafc;">—</span>
-                <span id="inspector-role-badge" style="background:#3b82f6; color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:3px;">build</span>
-                <span id="inspector-state-badge" style="background:#10b981; color:#fff; font-size:10px; font-weight:700; padding:2px 8px; border-radius:3px; text-transform:uppercase;">WORKING</span>
+                <span id="inspector-name-badge" style="font-size:13px; font-weight:700;">—</span>
+                <span id="inspector-role-badge" style="font-size:10px; font-weight:700; padding:2px 8px;">build</span>
+                <span id="inspector-state-badge" style="font-size:10px; font-weight:700; padding:2px 8px; text-transform:uppercase;">WORKING</span>
               </div>
-              <div style="font-size:11px; color:#cbd5e1;">
-                <span style="color:var(--muted);">Model:</span> <span id="inspector-model" style="color:#e2e8f0; font-weight:600;">—</span>
+              <div style="font-size:11px;">
+                <span>Model:</span> <span id="inspector-model" style="font-weight:600;">—</span>
               </div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px;">
-              <div><span style="color:var(--muted);">Current Action:</span> <span id="inspector-action" style="color:#38bdf8; font-weight:600;">Idle</span></div>
-              <div><span style="color:var(--muted);">Directory:</span> <code id="inspector-dir" style="color:#a78bfa; font-size:10px;">—</code></div>
+              <div><span>Current Action:</span> <span id="inspector-action" style="font-weight:600;">Idle</span></div>
+              <div><span>Directory:</span> <code id="inspector-dir" style="font-size:10px;">—</code></div>
             </div>
           </div>
 
           <!-- Error Alert Banner (Hidden by default, shown when agent errors or rate limits) -->
-          <div id="inspector-error-banner" style="display:none; background: rgba(220, 38, 38, 0.15); border: 1px solid #ef4444; border-radius: 4px; padding: 10px 14px; margin-bottom: 12px;">
-            <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:12px; color: #f87171;">
-              <span style="font-size:16px;">🛑</span>
+          <div id="inspector-error-banner" style="display:none; padding: 10px 14px; margin-bottom: 12px;">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:12px;">
+              <span style="font-size:16px;"></span>
               <span id="inspector-error-title">OpenCode Agent / Rate Limit Error</span>
             </div>
-            <div id="inspector-error-detail" style="margin-top:6px; font-size:11px; font-family:var(--font-mono, monospace); line-height:1.45; color: #fecaca; white-space:pre-wrap; word-break:break-word;">
+            <div id="inspector-error-detail" style="margin-top:6px; font-size:11px; font-family:var(--font-mono, monospace); line-height:1.45; white-space:pre-wrap; word-break:break-word;">
             </div>
           </div>
 
           <!-- Inspector Tabs -->
-          <div class="cctv-cams" style="margin-bottom:10px; border-bottom:1px solid #1e293b; padding-bottom:8px;">
-            <button class="cam-btn active" id="tab-inspector-thought" style="font-size:11px;">💭 Thought Process & Reasoning</button>
-            <button class="cam-btn" id="tab-inspector-files" style="font-size:11px;">📝 Files & Tools (<span id="inspector-file-count">0</span>)</button>
-            <button class="cam-btn" id="tab-inspector-feed" style="font-size:11px;">💻 Full OpenCode Stream</button>
+          <div class="cctv-cams" style="margin-bottom:10px; padding-bottom:8px;">
+            <button class="cam-btn active" id="tab-inspector-thought" style="font-size:11px;">Thought Process & Reasoning</button>
+            <button class="cam-btn" id="tab-inspector-files" style="font-size:11px;">Files & Tools (<span id="inspector-file-count">0</span>)</button>
+            <button class="cam-btn" id="tab-inspector-feed" style="font-size:11px;">Full OpenCode Stream</button>
           </div>
 
           <!-- Tab Content 1: Thought Process -->
           <div id="inspector-view-thought" style="display:flex; flex-direction:column; gap:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--muted);">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px;">
               <span>AGENT'S LIVE INNER MONOLOGUE & STRATEGY</span>
-              <span id="inspector-thought-time" style="color:#34d399;">Live Stream</span>
+              <span id="inspector-thought-time">Live Stream</span>
             </div>
-            <div id="inspector-thought-content" style="background:#090d16; border:1px solid #1e293b; border-radius:4px; padding:14px; height:380px; overflow-y:auto; font-family:var(--font-mono, monospace); font-size:11.5px; line-height:1.55; color:#e2e8f0; white-space:pre-wrap; word-break:break-word;">
+            <div id="inspector-thought-content" style="padding:14px; height:380px; overflow-y:auto; font-family:var(--font-mono, monospace); font-size:11.5px; line-height:1.55; white-space:pre-wrap; word-break:break-word;">
               No inner thoughts recorded yet.
             </div>
           </div>
 
           <!-- Tab Content 2: Files & Tools -->
           <div id="inspector-view-files" style="display:none; flex-direction:column; gap:10px;">
-            <div style="background:#0c101d; border:1px solid #1e293b; border-radius:4px; padding:10px 12px;">
-              <span style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:6px;">Files Touched / Edited:</span>
+            <div style="padding:10px 12px;">
+              <span style="font-size:10px; font-weight:700; text-transform:uppercase; display:block; margin-bottom:6px;">Files Touched / Edited:</span>
               <div id="inspector-files-list" style="display:flex; flex-wrap:wrap; gap:6px;">
-                <span style="color:#64748b; font-size:11px;">No files touched yet.</span>
+                <span style="font-size:11px;">No files touched yet.</span>
               </div>
             </div>
-            <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-top:4px;">Recent Tool Executions & Diffs:</div>
-            <div id="inspector-tools-log" style="background:#090d16; border:1px solid #1e293b; border-radius:4px; padding:12px; height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; font-family:var(--font-mono, monospace); font-size:11px;">
+            <div style="font-size:10px; font-weight:700; text-transform:uppercase; margin-top:4px;">Recent Tool Executions & Diffs:</div>
+            <div id="inspector-tools-log" style="padding:12px; height:280px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; font-family:var(--font-mono, monospace); font-size:11px;">
               <!-- Tool entries -->
             </div>
           </div>
 
           <!-- Tab Content 3: Full OpenCode Stream -->
           <div id="inspector-view-feed" style="display:none; flex-direction:column; gap:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:var(--muted);">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px;">
               <span>COMPLETE OPENCODE INSTANCE CONVERSATION & TURNS</span>
-              <span id="inspector-feed-count" style="color:#a78bfa;">0 messages</span>
+              <span id="inspector-feed-count">0 messages</span>
             </div>
             <div style="position:relative;">
-              <div id="inspector-feed-log" style="background:#090d16; border:1px solid #1e293b; border-radius:4px; padding:12px; height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-family:var(--font-mono, monospace); font-size:11px;">
+              <div id="inspector-feed-log" style="padding:12px; height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; font-family:var(--font-mono, monospace); font-size:11px;">
                 <!-- Message entries -->
               </div>
-              <button id="inspector-feed-jump-btn" style="display:none; position:absolute; bottom:12px; right:16px; background:#6366f1; color:#fff; font-size:11px; font-weight:600; padding:6px 14px; border-radius:20px; border:none; box-shadow:0 4px 12px rgba(0,0,0,0.5); cursor:pointer; z-index:10;">⬇ Jump to Latest</button>
+              <button id="inspector-feed-jump-btn" style="display:none; position:absolute; bottom:12px; right:16px; font-size:11px; font-weight:600; padding:6px 14px; cursor:pointer; z-index:10;">Jump to Latest</button>
             </div>
           </div>
 
           <!-- Footer Actions -->
           <div class="summon-actions" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; gap:8px;">
-              <button class="dispatch-btn" id="inspector-call-btn" style="background:#f59e0b; color:#000; font-weight:600; font-size:11px; padding:6px 14px;">📞 Call to Confession Room</button>
+              <button class="dispatch-btn" id="inspector-call-btn" style="font-weight:600; font-size:11px; padding:6px 14px;">Call to Confession Room</button>
             </div>
             <button class="dispatch-btn summon-cancel" id="agent-inspector-close-btn" style="font-size:11px; padding:6px 18px;">Close</button>
           </div>
         </section>
       </div>
 
-      <footer class="house-footer">
-        <div class="legend" id="legend" aria-label="harness legend"></div>
-        <p class="hint">Working housemates work at office desks; idle housemates relax in the house; called housemates speak with Kuya in the Confession Room.</p>
-      </footer>
     </main>
 
-  <script src="/vendor/pixi.min.js"></script>
+    <script src="/vendor/pixi.min.js"></script>
     <script type="module" src="/main.js"></script>
   </body>
 </html>

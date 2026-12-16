@@ -1,0 +1,41 @@
+# Striped poolside sun lounger. Original art, CC0.
+sprite sun-lounger
+size 16 32
+layer object
+footprint 1 2
+origin 0 16
+tag house
+
+frame default
+................
+..kkkkkkkkkkkk..
+..kttttttttttk..
+..ktkkkkkkkktk..
+..ktk======ktk..
+..ktk======ktk..
+.Wktk======ktkW.
+.WktkkkkkkkktkW.
+.WkttttttttttkW.
+.WkttttttttttkW.
+.WkkkkkkkkkkkkW.
+.WkTTTTTTTTTTkW.
+.Wk==========kW.
+.Wk==========kW.
+.Wk==========kW.
+.WkTTTTTTTTTTkW.
+.WkTTTTTTTTTTkW.
+.WkTTTTTTTTTTkW.
+.Wk==========kW.
+.Wk==========kW.
+.Wk==========kW.
+.WkTTTTTTTTTTkW.
+.WkTTTTTTTTTTkW.
+.WkTTTTTTTTTTkW.
+.Wk==========kW.
+.Wk==========kW.
+.Wk==========kW.
+.WkTTTTTTTTTTkW.
+..kTTTTTTTTTTk..
+..kTTTTTTTTTTk..
+..kkkkkkkkkkkk..
+...kk......kk...

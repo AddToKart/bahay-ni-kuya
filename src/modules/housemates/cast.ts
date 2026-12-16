@@ -106,7 +106,7 @@ export async function summonHousemate(
   });
 
   const timer = setTimeout(() => {
-    if (rec.state !== "called" && !callActive.has(key)) {
+    if (rec.state === "arriving" && !callActive.has(key)) {
       rec.state = "idle";
       ctx.store.ingest({
         harness: HARNESS,

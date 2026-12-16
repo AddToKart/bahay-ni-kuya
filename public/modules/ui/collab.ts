@@ -62,8 +62,8 @@ export class CollabPanel {
   private updateRushState(): void {
     const isRush = Boolean(this.collabRushMode?.checked);
     if (this.collabRushBadge) {
-      this.collabRushBadge.textContent = isRush ? "⚡ ON" : "OFF";
-      this.collabRushBadge.style.background = isRush ? "#7c3aed" : "#475569";
+      this.collabRushBadge.textContent = isRush ? "ON" : "OFF";
+      this.collabRushBadge.style.background = isRush ? "#2e8c8c" : "#475569";
     }
     if (this.collabRushDesc) {
       this.collabRushDesc.textContent = isRush
@@ -177,7 +177,7 @@ export class CollabPanel {
 
       const isVerifier = /test|qa|review|eval|check|audit/i.test(h.agent || "");
       const nameSpan = document.createElement("span");
-      nameSpan.innerHTML = `<strong>🦫 ${escapeHtml(h.name)}</strong> <span style="opacity:0.75; font-size:11px;">[agent: <code>${escapeHtml(h.agent)}</code>]</span>`;
+      nameSpan.innerHTML = `<strong>${escapeHtml(h.name)}</strong> <span style="opacity:0.75; font-size:11px;">[agent: <code>${escapeHtml(h.agent)}</code>]</span>`;
 
       left.append(checkbox, nameSpan);
 
@@ -185,8 +185,8 @@ export class CollabPanel {
       roleSelect.className = "collab-member-role";
       roleSelect.dataset.key = h.key;
       roleSelect.innerHTML = `
-        <option value="builder" ${!isVerifier ? "selected" : ""}>🔨 Builder (${escapeHtml(h.agent)})</option>
-        <option value="verifier" ${isVerifier ? "selected" : ""}>🔍 Verifier (${escapeHtml(h.agent)})</option>
+        <option value="builder" ${!isVerifier ? "selected" : ""}>Builder (${escapeHtml(h.agent)})</option>
+        <option value="verifier" ${isVerifier ? "selected" : ""}>Verifier (${escapeHtml(h.agent)})</option>
       `;
       roleSelect.style.fontSize = "11px";
       roleSelect.style.padding = "2px 6px";

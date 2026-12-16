@@ -140,7 +140,7 @@ export class KuyaConsole {
       const res = await this.api.api("/state", { signal: AbortSignal.timeout(3000) });
       if (!res.ok) return;
       const state = (await res.json()) as {
-        sessions?: { sessionId: string; harness: string; state: string; housemateKey?: string }[];
+        sessions?: { sessionId: string; harness: string; state: string; housemateKey?: string; title?: string; name?: string }[];
       };
       const current = housemateSelect.value;
       const rows = (state.sessions ?? []).filter((s) => s.harness === "opencode" && s.housemateKey);
@@ -148,7 +148,7 @@ export class KuyaConsole {
       for (const row of rows) {
         const opt = document.createElement("option");
         opt.value = row.housemateKey!;
-        opt.textContent = `${row.housemateKey} (${row.state})`;
+        opt.textContent = `${row.name?.trim() || row.title?.trim() || row.housemateKey} (${row.state})`;
         if (row.housemateKey === current) opt.selected = true;
         housemateSelect.appendChild(opt);
       }
@@ -158,7 +158,7 @@ export class KuyaConsole {
         for (const row of rows) {
           const opt = document.createElement("option");
           opt.value = row.housemateKey!;
-          opt.textContent = `${row.housemateKey} (${row.state})`;
+          opt.textContent = `${row.name?.trim() || row.title?.trim() || row.housemateKey} (${row.state})`;
           if (row.housemateKey === taskCurrent) opt.selected = true;
           harnessSelect.appendChild(opt);
         }
@@ -172,7 +172,8 @@ export class KuyaConsole {
   }
 
   private async callHousemateByKey(key: string): Promise<void> {
-    const message = await promptKuyaCall(key);
+    const name = document.querySelector<HTMLOptionElement>(`#housemate-key option[value="${CSS.escape(key)}"]`)?.textContent?.replace(/ \([^)]*\)$/, "");
+    const message = await promptKuyaCall(key, name);
     if (!message?.trim()) return;
     try {
       const res = await this.api.api(`/api/housemates/${encodeURIComponent(key)}/call`, {

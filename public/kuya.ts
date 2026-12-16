@@ -94,7 +94,7 @@ export class KuyaLayer {
     if (this.ttsBtn) {
       this.ttsBtn.addEventListener("click", () => {
         this.ttsEnabled = !this.ttsEnabled;
-        this.ttsBtn!.textContent = this.ttsEnabled ? "🔊 TTS: ON" : "🔇 TTS: OFF";
+        this.ttsBtn!.textContent = this.ttsEnabled ? "Voice on" : "Voice off";
         this.ttsBtn!.classList.toggle("active", this.ttsEnabled);
       });
     }
@@ -129,7 +129,7 @@ export class KuyaLayer {
     }
 
     this.current = this.queue.shift()!;
-    if (this.textEl) this.textEl.textContent = this.current.text;
+    if (this.textEl) this.textEl.textContent = this.current.text.replace(/^KUYA:\s*/i, "");
     if (this.bannerEl) this.bannerEl.hidden = false;
 
     // Optional TTS speech

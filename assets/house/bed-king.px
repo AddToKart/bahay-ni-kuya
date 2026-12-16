@@ -1,0 +1,41 @@
+# Head-of-House king bed with a gold-trimmed duvet. Original art, CC0.
+sprite bed-king
+size 48 32
+layer object
+footprint 3 2
+origin 0 16
+tag house
+
+frame default
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWk.
+.kWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWk.
+.kWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWk.
+.kWWWWWWyyWWWWWWWWyyWWWWWWWWyyWWWWWWWWyyWWWWWWk.
+.kWWWWWWyyWWWWWWWWyyWWWWWWWWyyWWWWWWWWyyWWWWWWk.
+.kWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWk.
+.kWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWk.
+.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.
+.kk===kkkkkkkkkkkkkkkk====kkkkkkkkkkkkkkkk===kk.
+.kk===kPPPPPPPPPPPPPPk====kPPPPPPPPPPPPPPk===kk.
+.kk===kP============Pk====kP============Pk===kk.
+..k===kPPPPPPPPPPPPPPk====kPPPPPPPPPPPPPPk===k..
+..k===kPPPPPPPPPPPPPPk====kPPPPPPPPPPPPPPk===k..
+..k===kPPPPPPPPPPPPPPk====kPPPPPPPPPPPPPPk===k..
+..k===kkkkkkkkkkkkkkkk====kkkkkkkkkkkkkkkk===k..
+..k==========================================k..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..krrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrk..
+..krrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrk..
+..kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk..
+..kyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyk..
+..kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk..
+..kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk..
+..kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk..
+..kRRRRyRRRRRRRyRRRRRRRyRRRRRRRyRRRRRRRyRRRRRk..
+..kRRRyRyRRRRRyRyRRRRRyRyRRRRRyRyRRRRRyRyRRRRk..
+..kRRRRyRRRRRRRyRRRRRRRyRRRRRRRyRRRRRRRyRRRRRk..
+..kRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRk..
+..kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk..
+..kkkk....................................kkkk..
+..kkkk....................................kkkk..

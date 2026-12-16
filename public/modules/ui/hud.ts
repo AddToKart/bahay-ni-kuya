@@ -1,12 +1,7 @@
 // Canvas sizing, legend, connection banner, empty-house overlay and status header.
 
 import { accentFor } from "../../sprites.js";
-import type { MapRenderer } from "../../canvas/renderer.js";
 import type { SessionView } from "../state/types.js";
-
-export function fitCanvas(renderer: MapRenderer | null): void {
-  if (renderer) renderer.resize();
-}
 
 export function buildLegend(): void {
   const legendEl = document.getElementById("legend") as HTMLElement;
@@ -21,8 +16,8 @@ export function buildLegend(): void {
   const chip2 = document.createElement("span");
   chip2.className = "chip";
   const dot2 = document.createElement("i");
-  dot2.style.background = "#58a6ff";
-  chip2.append(dot2, document.createTextNode("↳ Subagent"));
+  dot2.style.background = "#9fd4ff";
+  chip2.append(dot2, document.createTextNode("Subagent (dotted line to its host)"));
   legendEl.append(chip2);
 }
 

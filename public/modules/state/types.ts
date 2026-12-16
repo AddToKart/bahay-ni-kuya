@@ -14,6 +14,7 @@ export interface HarnessView {
 }
 
 export interface SessionView {
+  name?: string;
   harness: string;
   sessionId: string;
   parentId: string | null;
@@ -54,6 +55,8 @@ export interface Char {
   sleeping: boolean;
   room: RoomId;
   label: string;
+  /** Short display name for tags and the roster. */
+  name?: string;
   state: SessionState;
   working: boolean;
   blocked: boolean;

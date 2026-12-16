@@ -149,7 +149,7 @@ export class InspectorPanel {
     if (subheadEl) subheadEl.textContent = `OpenCode Session ID: ${data.sessionId || "—"}`;
 
     const nameBadge = document.getElementById("inspector-name-badge");
-    if (nameBadge) nameBadge.textContent = `🦫 ${data.name}`;
+    if (nameBadge) nameBadge.textContent = `${data.name}`;
 
     const roleBadge = document.getElementById("inspector-role-badge");
     if (roleBadge) roleBadge.textContent = data.agent || "custom";
@@ -157,12 +157,12 @@ export class InspectorPanel {
     const stateBadge = document.getElementById("inspector-state-badge");
     if (stateBadge) {
       if (data.state === "error" || data.lastError) {
-        stateBadge.textContent = "🛑 ERROR";
+        stateBadge.textContent = "ERROR";
         stateBadge.style.background = "#dc2626";
       } else {
         stateBadge.textContent = String(data.state).toUpperCase();
         if (data.state === "working") stateBadge.style.background = "#059669";
-        else if (data.state === "standby") stateBadge.style.background = "#7c3aed";
+        else if (data.state === "standby") stateBadge.style.background = "#2e8c8c";
         else if (data.state === "called") stateBadge.style.background = "#f59e0b";
         else if (data.state === "blocked") stateBadge.style.background = "#dc2626";
         else stateBadge.style.background = "#475569";
@@ -204,7 +204,7 @@ export class InspectorPanel {
         }
         if (errorTitle) errorTitle.textContent = title;
         if (errorDetail) {
-          errorDetail.textContent = `${errText}\n\n💡 Tip: Check if the model ID, provider, and credentials are valid in OpenCode, or click Retry Hamon below.`;
+          errorDetail.textContent = `${errText}\n\nTip: Check if the model ID, provider, and credentials are valid in OpenCode, or click Retry Hamon below.`;
         }
       } else {
         errorBanner.style.display = "none";
@@ -247,7 +247,7 @@ export class InspectorPanel {
           badge.style.color = "#38bdf8";
           badge.style.fontSize = "11px";
           badge.style.fontWeight = "600";
-          badge.textContent = `📄 ${file}`;
+          badge.textContent = `${file}`;
           filesListEl.appendChild(badge);
         }
       }
@@ -267,7 +267,7 @@ export class InspectorPanel {
           row.style.padding = "6px 8px";
           row.style.background = "rgba(15, 23, 42, 0.7)";
           row.style.borderRadius = "3px";
-          row.style.borderLeft = act.type === "patch" ? "3px solid #10b981" : act.type === "command" ? "3px solid #f59e0b" : "3px solid #6366f1";
+          row.style.borderLeft = act.type === "patch" ? "3px solid #10b981" : act.type === "command" ? "3px solid #f59e0b" : "3px solid #a76b1d";
 
           const top = document.createElement("div");
           top.style.display = "flex";
@@ -328,7 +328,7 @@ export class InspectorPanel {
           head.style.fontWeight = "700";
           head.style.color = isUser ? "#60a5fa" : "#34d399";
           head.style.marginBottom = "4px";
-          head.textContent = isUser ? "👤 USER / KUYA PROMPT" : `🦫 ${data.name} [${data.agent}]`;
+          head.textContent = isUser ? "USER / KUYA PROMPT" : `${data.name} [${data.agent}]`;
           msgEl.appendChild(head);
 
           const parts = Array.isArray(msg.parts) ? msg.parts : [{ text: msg.content || "" }];
@@ -337,12 +337,12 @@ export class InspectorPanel {
               const th = document.createElement("div");
               th.style.fontSize = "10.5px";
               th.style.fontStyle = "italic";
-              th.style.color = "#a78bfa";
+              th.style.color = "#62c4ba";
               th.style.background = "rgba(167, 139, 250, 0.08)";
               th.style.padding = "4px 8px";
               th.style.borderRadius = "3px";
               th.style.margin = "4px 0";
-              th.textContent = `💭 ${p.text}`;
+              th.textContent = `${p.text}`;
               msgEl.appendChild(th);
             } else if (p.type === "tool") {
               const tl = document.createElement("div");
@@ -358,7 +358,7 @@ export class InspectorPanel {
               const path = String(input.path || input.filePath || input.file || "");
               const output = typeof p.output === "string" ? p.output : typeof p.state?.output === "string" ? p.state.output : "";
 
-              tl.textContent = `⚡ Tool: ${p.tool || p.state?.tool || "call"}${path ? ` (file: ${path})` : command ? ` (cmd: ${command.trim().split("\n")[0].slice(0, 50)})` : ""}`;
+              tl.textContent = `Tool: ${p.tool || p.state?.tool || "call"}${path ? ` (file: ${path})` : command ? ` (cmd: ${command.trim().split("\n")[0].slice(0, 50)})` : ""}`;
               if (output) {
                 const outEl = document.createElement("pre");
                 outEl.style.margin = "4px 0 0";

@@ -149,6 +149,11 @@ export class SummonPanel {
       this.summonError.hidden = true;
       this.summonError.textContent = "";
     }
+    // Say so up front, not after the form is filled in
+    const inGlobal = (this.links.houseManager()?.getActiveHouseId() ?? "global") === "global";
+    const submit = document.getElementById("summon-submit") as HTMLButtonElement | null;
+    if (submit) submit.disabled = inGlobal;
+    if (inGlobal) this.showSummonError("The Global house only shows everyone. Close this, pick a project house or add one with + New house, then summon.");
     this.applyModelFilter();
     setTimeout(() => (document.getElementById("summon-name") as HTMLInputElement | null)?.focus(), 0);
   }
@@ -252,7 +257,8 @@ export class SummonPanel {
     if (!this.links) return;
     const key = this.housemateSelect?.value ?? "";
     if (!key) return alert("Select a housemate first.");
-    if (!confirm(`Evict ${key}? The worktree and branch are kept.`)) return;
+    const name = this.housemateSelect?.selectedOptions[0]?.textContent?.replace(/ \([^)]*\)$/, "") || key;
+    if (!confirm(`Evict ${name}? The worktree and branch are kept.`)) return;
     try {
       const res = await this.links.api.api(`/api/housemates/${encodeURIComponent(key)}`, { method: "DELETE" });
       const data = (await res.json().catch(() => ({}))) as {

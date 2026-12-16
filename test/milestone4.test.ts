@@ -42,6 +42,17 @@ describe("Milestone 4: House Life autonomous POI scheduler", () => {
     expect(manager.getOccupants(bed!.id)).not.toContain("harness:opencode");
   });
 
+  it("keeps a working housemate at the same desk across repeated snapshots", () => {
+    const manager = new HouseLifeManager(pois);
+    const first = manager.pickDeskPOI("a")!;
+    const other = manager.pickDeskPOI("b")!;
+    expect(other.id).not.toBe(first.id);
+    for (let i = 0; i < 5; i++) {
+      expect(manager.pickDeskPOI("a")!.id).toBe(first.id);
+      expect(manager.pickDeskPOI("b")!.id).toBe(other.id);
+    }
+  });
+
   it("simulates 5 minutes of fake idle housemates: respects capacity, prevents immediate repeats, and uses every room without pileups", () => {
     const manager = new HouseLifeManager(pois);
     const housemates = ["opencode", "codex", "pi", "omp", "hermes"];
@@ -56,7 +67,7 @@ describe("Milestone 4: House Life autonomous POI scheduler", () => {
 
     let simulatedTimeMs = 0;
     // 5 minutes = 300 seconds. With activities averaging 10-20s, ~20 transitions per housemate (100 total picks).
-    const TOTAL_STEPS = 120;
+    const TOTAL_STEPS = 240; // 8 idle rooms
 
     for (let step = 0; step < TOTAL_STEPS; step++) {
       const charKey = housemates[step % housemates.length];
@@ -87,6 +98,7 @@ describe("Milestone 4: House Life autonomous POI scheduler", () => {
     expect(visitedRooms.has("gameroom")).toBe(true);
     expect(visitedRooms.has("gym")).toBe(true);
     expect(visitedRooms.has("living")).toBe(true);
+    for (const room of ["hoh", "activity", "pool", "lanai"]) expect(visitedRooms.has(room)).toBe(true);
 
     // Verify housemates do NOT pile up in the living room
     // Living room count should not monopolize the simulation (should be reasonably distributed)

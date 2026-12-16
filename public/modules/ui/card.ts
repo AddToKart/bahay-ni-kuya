@@ -1,8 +1,9 @@
 // Hover/pinned character card and its inspect/call/evict actions.
 
-import type { MapRenderer } from "../../canvas/renderer.js";
+import type { MapRenderer } from "../canvas/renderer.js";
 import type { Char, CharMeta } from "../state/types.js";
-import { clientToWorld, didCameraDrag, SCENE_H, SCENE_W } from "../world/camera.js";
+import { didCameraDrag } from "../world/camera.js";
+import { stateOf } from "./roster.js";
 import { promptKuyaCall } from "./houses.js";
 
 export interface CardDeps {
@@ -18,6 +19,7 @@ let deps: CardDeps;
 let hoveredKey: string | null = null;
 let pinnedKey: string | null = null;
 let cardHousemateKey: string | null = null;
+let cardCharKey: string | null = null;
 
 async function cardApi(path: string, init: RequestInit = {}): Promise<Response | null> {
   try {
@@ -52,21 +54,11 @@ function updateCard(c: Char): void {
   const cardCloseEl = document.getElementById("card-close") as HTMLButtonElement | null;
 
   const project = c.directory ? c.directory.split(/[\\/]/).filter(Boolean).pop() || "—" : "—";
-  const stateStr = c.sleeping
-    ? "sleeping"
-    : c.blocked
-      ? "blocked"
-      : c.errorState
-        ? "error"
-        : c.working
-          ? "working"
-          : c.state === "standby"
-            ? "standby"
-            : "idle";
+  const stateStr = stateOf(c);
 
-  if (cardIconEl) cardIconEl.textContent = c.sub ? "↳ 🦫" : "🦫";
+  if (cardIconEl) cardIconEl.textContent = c.sub ? "↳" : "";
   if (cardHarnessEl) {
-    const base = c.sub ? "OpenCode Subagent" : "OpenCode Housemate";
+    const base = c.name || (c.sub ? "Subagent" : "Housemate");
     cardHarnessEl.textContent = c.nominated ? `${base} [NOMINATED]` : base;
   }
   if (cardBadgeEl) {
@@ -78,9 +70,10 @@ function updateCard(c: Char): void {
   if (cardAgentEl) cardAgentEl.textContent = meta?.agent || "—";
   if (cardModelEl) cardModelEl.textContent = meta?.model || "—";
   cardHousemateKey = meta?.housemateKey ?? null;
+  cardCharKey = c.key;
   if (cardActionsEl) cardActionsEl.hidden = !cardHousemateKey;
   if (cardToolEl) cardToolEl.textContent = c.tool || (c.working ? "thinking" : c.blocked ? "waiting approval" : "—");
-  if (cardActionEl) cardActionEl.textContent = c.currentAction || (c.working ? "Working on task" : stateStr);
+  if (cardActionEl) cardActionEl.textContent = stateStr === "called" || stateStr === "waiting" ? stateStr : c.currentAction || (c.working ? "Working on task" : stateStr);
   if (cardThoughtEl) cardThoughtEl.textContent = c.currentThought || "—";
   if (cardSubagentsEl) cardSubagentsEl.textContent = String(c.subagentCount);
   if (cardPidEl) {
@@ -88,17 +81,13 @@ function updateCard(c: Char): void {
     cardPidEl.textContent = pidVal ? `PID ${pidVal}` : c.sleeping ? "offline" : "PID —";
   }
 
-  const canvas = document.getElementById("scene") as HTMLCanvasElement;
-  const rect = canvas.getBoundingClientRect();
-  // Project world coordinates through camera
-  const screenX = (c.x - renderer.camera.x) * renderer.camera.zoom + SCENE_W / 2;
-  const screenY = (c.y - renderer.camera.y) * renderer.camera.zoom + SCENE_H / 2;
-  const domX = (screenX / SCENE_W) * rect.width;
-  const domY = (screenY / SCENE_H) * rect.height;
-
-  cardEl.style.left = `${Math.min(rect.width - 230, Math.max(10, domX - 110))}px`;
-  cardEl.style.top = `${Math.max(10, domY - (c.sub ? 30 : 44) - 95)}px`;
   cardEl.hidden = false;
+  const { w, h } = renderer.viewport();
+  const at = renderer.worldToScreen(c.x, c.y);
+  // Above the sprite when there is room, otherwise below it
+  const above = at.y - 36 * renderer.camera.zoom - cardEl.offsetHeight - 12;
+  cardEl.style.left = `${Math.max(8, Math.min(w - cardEl.offsetWidth - 8, at.x - cardEl.offsetWidth / 2))}px`;
+  cardEl.style.top = `${Math.max(8, Math.min(h - cardEl.offsetHeight - 8, above >= 8 ? above : at.y + 24))}px`;
   if (cardCloseEl) cardCloseEl.hidden = !pinnedKey;
 }
 
@@ -110,10 +99,12 @@ function hideCard(): void {
 }
 
 function characterAt(clientX: number, clientY: number): Char | null {
-  const { x: mx, y: my } = clientToWorld(clientX, clientY, deps.getRenderer());
+  const renderer = deps.getRenderer();
+  if (!renderer) return null;
+  const { x: mx, y: my } = renderer.screenToWorld(clientX, clientY);
   for (const c of deps.chars.values()) {
     const size = c.sub ? 22 : 34;
-    const dist = Math.hypot(c.x - mx, c.y - my);
+    const dist = Math.hypot(c.x - mx, c.y - size / 2 - my);
     if (dist <= size * 0.75) return c;
   }
   return null;
@@ -125,6 +116,7 @@ export function initCard(cardDeps: CardDeps): void {
 
   canvas.addEventListener("mousemove", (e) => {
     const found = characterAt(e.clientX, e.clientY);
+    canvas.classList.toggle("over-housemate", Boolean(found));
     if (found) {
       hoveredKey = found.key;
       if (!pinnedKey) updateCard(found);
@@ -180,7 +172,7 @@ export function initCard(cardDeps: CardDeps): void {
     event.stopPropagation();
     const key = cardHousemateKey;
     if (!key) return;
-    const message = await promptKuyaCall(key);
+    const message = await promptKuyaCall(key, deps.chars.get(cardCharKey ?? "")?.name);
     if (!message?.trim()) return;
     const res = await cardApi(`/api/housemates/${encodeURIComponent(key)}/call`, {
       method: "POST",
@@ -203,7 +195,7 @@ export function initCard(cardDeps: CardDeps): void {
     event.stopPropagation();
     const key = cardHousemateKey;
     if (!key) return;
-    if (!confirm(`Evict ${key}? The worktree and branch are kept.`)) return;
+    if (!confirm(`Evict ${deps.chars.get(cardCharKey ?? "")?.name ?? key}? The worktree and branch are kept.`)) return;
     const res = await cardApi(`/api/housemates/${encodeURIComponent(key)}`, { method: "DELETE" });
     if (!res?.ok) {
       const data = res ? ((await res.json().catch(() => ({}))) as { error?: string }) : {};

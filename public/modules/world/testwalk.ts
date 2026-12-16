@@ -1,6 +1,6 @@
 // Debug "test walk" button: spawns a walker and pans the camera along the route.
 
-import type { MapRenderer } from "../../canvas/renderer.js";
+import type { MapRenderer } from "../canvas/renderer.js";
 import type { Char } from "../state/types.js";
 
 export interface TestWalkDeps {
@@ -10,10 +10,11 @@ export interface TestWalkDeps {
 }
 
 export function initTestWalk(deps: TestWalkDeps): void {
-  const btnTestWalk = document.getElementById("btn-test-walk") as HTMLButtonElement | null;
-  if (!btnTestWalk) return;
-
-  btnTestWalk.addEventListener("click", () => {
+  // T: developer demo walk from the bedroom to the office
+  window.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "t" || event.repeat || event.ctrlKey || event.metaKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
     const startX = 4 * 16 + 8;
     const startY = 5 * 16 + 14;
     const goalX = 26 * 16 + 8;
@@ -71,9 +72,7 @@ export function initTestWalk(deps: TestWalkDeps): void {
     // Switch camera to show the journey
     const renderer = deps.getRenderer();
     if (renderer) {
-      renderer.camera.targetX = 336;
-      renderer.camera.targetY = 216;
-      renderer.camera.targetZoom = 1.1;
+      renderer.setView("all");
       renderer.camera.activeCamLabel = "CAM REC - TEST WALK BEDROOM -> OFFICE";
     }
   });

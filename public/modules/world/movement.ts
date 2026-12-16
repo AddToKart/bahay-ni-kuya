@@ -11,10 +11,12 @@ export function calculateAStarPath(
   toY: number,
 ): Point[] {
   if (!navGrid) return [{ x: toX, y: toY }];
-  const startTx = Math.min(41, Math.max(0, Math.floor(fromX / 16)));
-  const startTy = Math.min(26, Math.max(0, Math.floor(fromY / 16)));
-  const goalTx = Math.min(41, Math.max(0, Math.floor(toX / 16)));
-  const goalTy = Math.min(26, Math.max(0, Math.floor(toY / 16)));
+  const tileX = (px: number) => Math.min(navGrid.width - 1, Math.max(0, Math.floor(px / 16)));
+  const tileY = (px: number) => Math.min(navGrid.height - 1, Math.max(0, Math.floor(px / 16)));
+  const startTx = tileX(fromX);
+  const startTy = tileY(fromY);
+  const goalTx = tileX(toX);
+  const goalTy = tileY(toY);
 
   const tileSteps = navGrid.findPath(startTx, startTy, goalTx, goalTy);
   if (tileSteps.length === 0) return [{ x: toX, y: toY }];
@@ -30,7 +32,7 @@ export function calculateAStarPath(
   return waypoints;
 }
 
-export const WALK_SPEED = 50; // px/s
+export const WALK_SPEED = 85; // px/s
 export const ARRIVE = 2; // px
 
 export interface MovingChar {
@@ -96,6 +98,9 @@ export function step(
       c.facing = "down";
     } else if (c.working) {
       c.action = "type";
+      // Face the desk
+      const desk = c.poiId ? getPoi(c.poiId) : null;
+      if (desk) c.facing = desk.facing;
     } else if (c.poiId) {
       const poi = getPoi(c.poiId);
       if (poi) {

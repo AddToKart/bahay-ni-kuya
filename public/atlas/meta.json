@@ -419,6 +419,32 @@
         "default"
       ]
     },
+    "bbq-grill": {
+      "width": 16,
+      "height": 24,
+      "layer": "object",
+      "origin": [
+        0,
+        8
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": false,
+      "spots": [],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
     "bed-bunk": {
       "width": 32,
       "height": 32,
@@ -458,6 +484,58 @@
           "pose": "lie"
         }
       ],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
+    "bed-king": {
+      "width": 48,
+      "height": 32,
+      "layer": "object",
+      "origin": [
+        0,
+        16
+      ],
+      "footprint": [
+        3,
+        2
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": false,
+      "spots": [],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
+    "challenge-podium": {
+      "width": 16,
+      "height": 24,
+      "layer": "object",
+      "origin": [
+        0,
+        8
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": false,
+      "spots": [],
       "lights": [],
       "variants": [],
       "frames": [
@@ -716,6 +794,58 @@
         "default"
       ]
     },
+    "parasol": {
+      "width": 32,
+      "height": 40,
+      "layer": "object",
+      "origin": [
+        0,
+        24
+      ],
+      "footprint": [
+        2,
+        1
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": false,
+      "spots": [],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
+    "pool-float": {
+      "width": 16,
+      "height": 16,
+      "layer": "object",
+      "origin": [
+        0,
+        0
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": true,
+      "spots": [],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
     "pool-table": {
       "width": 48,
       "height": 32,
@@ -912,6 +1042,32 @@
         "default"
       ]
     },
+    "sun-lounger": {
+      "width": 16,
+      "height": 32,
+      "layer": "object",
+      "origin": [
+        0,
+        16
+      ],
+      "footprint": [
+        1,
+        2
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": false,
+      "spots": [],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
     "treadmill": {
       "width": 16,
       "height": 32,
@@ -943,6 +1099,32 @@
           "pose": "stand"
         }
       ],
+      "lights": [],
+      "variants": [],
+      "frames": [
+        "default"
+      ]
+    },
+    "trophy-stand": {
+      "width": 16,
+      "height": 32,
+      "layer": "object",
+      "origin": [
+        0,
+        16
+      ],
+      "footprint": [
+        1,
+        1
+      ],
+      "walkable": false,
+      "zbias": 0,
+      "fps": 0,
+      "tags": [
+        "house"
+      ],
+      "emissive": true,
+      "spots": [],
       "lights": [],
       "variants": [],
       "frames": [

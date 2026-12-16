@@ -32,6 +32,7 @@ const WALL_PROPS: Record<string, true> = {
   "confession-spotlight": true,
   "break-dartboard": true,
   "break-poster": true,
+  "mail-corkboard": true,
 };
 const TABLETOP: Record<string, true> = {
   "desk-lamp": true,
@@ -116,7 +117,7 @@ export function validateFurniture(map: HouseMap, meta: Record<string, MetaSprite
     drawn.set(p.id, rect);
 
     const anchorRoom = roomOf(p.x, p.y);
-    const hallwayFace = !anchorRoom && (p.y === 11 || p.y === 15) && p.x >= 1 && p.x <= 40;
+    const hallwayFace = !anchorRoom && (p.y === 11 || p.y === 15) && p.x >= 1 && p.x <= 52;
     const room = anchorRoom ?? (hallwayFace ? map.rooms.hallway : null);
     if (!room) {
       push(p, "room", "drawn prop anchored outside any room");

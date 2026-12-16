@@ -5,8 +5,9 @@
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-const MAP_W = 42; // tiles
-const MAP_H = 27; // tiles
+const MAP_W = 54; // tiles
+const MAP_H = 36; // tiles
+const HOUSE_H = 27; // rows 0..26 are the building; the front yard starts below
 const TILE_SIZE = 16;
 
 export const TILES = {
@@ -63,12 +64,20 @@ export const TILES = {
   CONFESSION_CHAIR: 56,
   VENDING_MACHINE: 57,
   SPOTLIGHT_MARKER: 58,
+
+  // East wing and front yard floors
+  FLOOR_HOH: 70,
+  FLOOR_ACTIVITY: 71,
+  FLOOR_GRASS: 72,
+  FLOOR_PATH: 73,
+  FLOOR_DECK: 74,
+  FLOOR_WATER: 75,
 };
 
 export interface MapPOI {
   id: string;
   name: string;
-  room: "bedroom" | "living" | "office" | "kitchen" | "gameroom" | "gym" | "confession" | "hallway";
+  room: "bedroom" | "living" | "office" | "kitchen" | "gameroom" | "gym" | "confession" | "hallway" | "hoh" | "activity" | "pool" | "lanai";
   x: number; // tile x
   y: number; // tile y
   facing: "up" | "down" | "left" | "right";
@@ -120,9 +129,9 @@ fillRect(floorLayer, 13, 1, 11, 10, TILES.FLOOR_LIVING);
 // Office (x: 25..40, y: 1..10)
 fillRect(floorLayer, 25, 1, 16, 10, TILES.FLOOR_OFFICE);
 
-// Hallway (x: 1..40, y: 12..14) with checkered tiles
+// Hallway (x: 1..52, y: 12..14) with checkered tiles
 for (let y = 12; y <= 14; y++) {
-  for (let x = 1; x <= 40; x++) {
+  for (let x = 1; x <= 52; x++) {
     floorLayer[idx(x, y)] = (x + y) % 2 === 0 ? TILES.FLOOR_HALLWAY_1 : TILES.FLOOR_HALLWAY_2;
   }
 }
@@ -136,6 +145,15 @@ fillRect(floorLayer, 24, 16, 11, 10, TILES.FLOOR_GAME);
 // Gym / Garden (x: 35..40, y: 16..25)
 fillRect(floorLayer, 35, 16, 6, 10, TILES.FLOOR_GYM);
 
+// Head of House suite and Activity Area (east wing, x: 42..52)
+fillRect(floorLayer, 42, 1, 11, 10, TILES.FLOOR_HOH);
+fillRect(floorLayer, 42, 16, 11, 10, TILES.FLOOR_ACTIVITY);
+// Front yard: lawn, pool deck, pool and the walk from the gate to the front door
+fillRect(floorLayer, 0, HOUSE_H, MAP_W, MAP_H - HOUSE_H, TILES.FLOOR_GRASS);
+fillRect(floorLayer, 3, 28, 21, 7, TILES.FLOOR_DECK);
+fillRect(floorLayer, 4, 29, 15, 5, TILES.FLOOR_WATER);
+fillRect(floorLayer, 25, HOUSE_H, 3, MAP_H - HOUSE_H, TILES.FLOOR_PATH);
+
 // 2. Build Walls & Collisions
 // Outer boundary walls of the house
 for (let x = 0; x < MAP_W; x++) {
@@ -144,11 +162,25 @@ for (let x = 0; x < MAP_W; x++) {
   collisionLayer[idx(x, 0)] = 1;
   collisionLayer[idx(x, 26)] = 1;
 }
-for (let y = 0; y < MAP_H; y++) {
+for (let y = 0; y < HOUSE_H; y++) {
   wallsLayer[idx(0, y)] = TILES.WALL_SIDE;
-  wallsLayer[idx(41, y)] = TILES.WALL_SIDE;
+  wallsLayer[idx(53, y)] = TILES.WALL_SIDE;
   collisionLayer[idx(0, y)] = 1;
+  collisionLayer[idx(53, y)] = 1;
+}
+// Partition between the main house and the east wing (the hallway runs straight through)
+for (let y = 1; y < HOUSE_H - 1; y++) {
+  if (y >= 11 && y <= 15) continue;
+  wallsLayer[idx(41, y)] = TILES.WALL_SIDE;
   collisionLayer[idx(41, y)] = 1;
+}
+// Yard fence (drawn by the renderer): solid on both sides and along the street, open at the gate
+for (let y = HOUSE_H; y < MAP_H; y++) {
+  collisionLayer[idx(0, y)] = 1;
+  collisionLayer[idx(53, y)] = 1;
+}
+for (let x = 0; x < MAP_W; x++) {
+  if (x < 25 || x > 27) collisionLayer[idx(x, MAP_H - 1)] = 1;
 }
 
 // Horizontal dividers above & below hallway (y = 11 and y = 15)
@@ -219,6 +251,8 @@ makeDoor(5, 15, "confession");
 makeDoor(16, 15, "kitchen");
 makeDoor(28, 15, "gameroom");
 makeDoor(37, 15, "gym");
+makeDoor(47, 11, "hoh");
+makeDoor(47, 15, "activity");
 
 // Helper to register props
 function addProp(prop: MapProp): void {
@@ -465,13 +499,13 @@ collisionLayer[idx(25, 6)] = 1;
 addProp({ id: "hallway_sign", sprite: "house-sign", x: 19, y: 11, layer: "wall" });
 
 // Wall sconces at regular intervals along the hallway wall (no sconce under the sign)
-for (const hx of [3, 9, 15, 25, 30, 35, 39]) {
+for (const hx of [3, 9, 15, 25, 30, 35, 39, 44, 50]) {
   addProp({ id: `hallway_sconce_${hx}`, sprite: "street-sconce", x: hx, y: 11, layer: "wall" });
 }
 addProp({ id: "hallway_plant_1", sprite: "plant-tall", x: 1, y: 13 });
 collisionLayer[idx(1, 13)] = 1;
-addProp({ id: "hallway_plant_2", sprite: "plant-tall", x: 40, y: 13 });
-collisionLayer[idx(40, 13)] = 1;
+addProp({ id: "hallway_plant_2", sprite: "plant-tall", x: 52, y: 13 });
+collisionLayer[idx(52, 13)] = 1;
 addProp({ id: "hallway_clock", sprite: "wall-clock", x: 20, y: 15, layer: "wall" });
 
 
@@ -488,7 +522,7 @@ pois.push({
   room: "confession",
   x: 4,
   y: 21,
-  facing: "up",
+  facing: "down",
   action: "sit",
   tags: ["confession", "blocked", "spotlight"],
 });
@@ -647,6 +681,87 @@ addProp({ id: "garden_fern", sprite: "park-fern", x: 39, y: 24 });
 
 pois.push({ id: "plants_garden", name: "House Plants", room: "gym", x: 38, y: 19, facing: "right", action: "water", tags: ["garden", "plants"] });
 
+function block(x: number, y: number, w = 1, h = 1): void {
+  fillRect(collisionLayer, x, y, w, h, 1);
+}
+/** Place a solid object prop; `w`/`h` are its footprint in tiles. */
+function place(id: string, sprite: string, x: number, y: number, w = 1, h = 1): void {
+  addProp({ id, sprite, x, y });
+  block(x, y, w, h);
+}
+function spot(id: string, name: string, room: MapPOI["room"], x: number, y: number, facing: MapPOI["facing"], action: string, tags: string[]): void {
+  pois.push({ id, name, room, x, y, facing, action, tags });
+}
+
+// ==========================================
+// --- HEAD OF HOUSE SUITE (x: 42..52, y: 1..10) ---
+// ==========================================
+place("hoh_fireplace", "library-fireplace", 42, 2, 2, 1);
+place("hoh_bed", "bed-king", 46, 3, 3, 2);
+place("hoh_lamp", "floor-lamp", 51, 2);
+addProp({ id: "hoh_rug", sprite: "library-rug", x: 45, y: 6, layer: "floor" });
+place("hoh_armchair", "library-armchair", 43, 7);
+place("hoh_aquarium", "lobby-aquarium", 49, 8, 4, 1);
+addProp({ id: "hoh_art_1", sprite: "art-frame", x: 44, y: 1, layer: "wall" });
+addProp({ id: "hoh_clock", sprite: "wall-clock", x: 47, y: 1, layer: "wall" });
+addProp({ id: "hoh_art_2", sprite: "art-frame", x: 50, y: 1, layer: "wall" });
+spot("hoh_bedside", "HOH Bed", "hoh", 47, 5, "down", "sit", ["relax", "hoh"]);
+spot("hoh_fire", "Fireplace", "hoh", 43, 4, "up", "read", ["read", "hoh"]);
+spot("hoh_rug_seat", "HOH Rug", "hoh", 46, 8, "down", "read", ["relax", "hoh"]);
+spot("hoh_fish", "Aquarium", "hoh", 50, 9, "up", "water", ["relax", "hoh"]);
+
+// ==========================================
+// --- ACTIVITY AREA (x: 42..52, y: 16..25) ---
+// ==========================================
+addProp({ id: "activity_board", sprite: "whiteboard", x: 44, y: 15, layer: "wall" });
+addProp({ id: "activity_cork", sprite: "mail-corkboard", x: 49, y: 15, layer: "wall" });
+for (let i = 0; i < 4; i++) {
+  const x = 43 + i * 3;
+  place(`activity_podium_${i + 1}`, "challenge-podium", x, 19);
+  spot(`podium_${i + 1}`, `Challenge Podium ${i + 1}`, "activity", x, 20, "up", "read", ["challenge"]);
+}
+place("activity_trophy", "trophy-stand", 52, 17);
+addProp({ id: "activity_rug", sprite: "rug", x: 46, y: 22, layer: "floor" });
+place("activity_beanbag_1", "break-beanbag", 43, 23);
+place("activity_beanbag_2", "break-beanbag", 51, 23);
+place("activity_plant", "plant-tall", 42, 16);
+spot("activity_mat", "Practice Mat", "activity", 47, 23, "up", "exercise", ["challenge"]);
+spot("activity_bag", "Beanbag Corner", "activity", 44, 23, "down", "sit", ["relax"]);
+
+// ==========================================
+// --- POOL AREA (front yard west) ---
+// ==========================================
+place("pool_lounger_1", "sun-lounger", 20, 29, 1, 2);
+place("pool_lounger_2", "sun-lounger", 22, 29, 1, 2);
+place("pool_parasol", "parasol", 20, 32, 2, 1);
+addProp({ id: "pool_float_1", sprite: "pool-float", x: 6, y: 30, layer: "floor" });
+addProp({ id: "pool_float_2", sprite: "pool-float", x: 16, y: 31, layer: "floor" });
+place("pool_tree", "park-tree", 1, 28, 2, 1);
+place("pool_bush", "park-bush-large", 1, 32, 2, 1);
+spot("swim_1", "Pool Lap 1", "pool", 8, 31, "down", "swim", ["pool"]);
+spot("swim_2", "Pool Lap 2", "pool", 12, 30, "down", "swim", ["pool"]);
+spot("swim_3", "Pool Lap 3", "pool", 14, 32, "down", "swim", ["pool"]);
+spot("lounge_1", "Sun Lounger 1", "pool", 21, 30, "down", "sit", ["relax", "pool"]);
+spot("lounge_2", "Sun Lounger 2", "pool", 23, 30, "down", "sit", ["relax", "pool"]);
+
+// ==========================================
+// --- LANAI & GARDEN (front yard east) ---
+// ==========================================
+place("lanai_grill", "bbq-grill", 31, 29);
+place("lanai_table_1", "park-picnic-table", 35, 30, 2, 1);
+place("lanai_table_2", "park-picnic-table", 41, 30, 2, 1);
+place("lanai_bench", "street-bench", 46, 28, 2, 1);
+place("lanai_tree_1", "park-tree", 50, 28, 2, 1);
+place("lanai_tree_2", "park-pine", 29, 31, 2, 1);
+for (let i = 0; i < 8; i++) place(`lanai_flowers_${i + 1}`, "park-flowers", 33 + i * 2, 34);
+place("lanai_bush_1", "park-bush", 50, 33);
+place("lanai_bush_2", "park-bush", 52, 32);
+spot("grill", "BBQ Grill", "lanai", 31, 30, "up", "cook", ["food"]);
+spot("picnic_1", "Picnic Table 1", "lanai", 35, 32, "up", "sit", ["social"]);
+spot("picnic_2", "Picnic Table 2", "lanai", 42, 32, "up", "sit", ["social"]);
+spot("bench", "Garden Bench", "lanai", 46, 29, "down", "sit", ["relax"]);
+spot("garden", "Flower Bed", "lanai", 39, 33, "down", "water", ["garden"]);
+
 // Assemble Tiled JSON structure
 export const tiledMap = {
   compressionlevel: -1,
@@ -664,11 +779,15 @@ export const tiledMap = {
     bedroom: { label: "BEDROOM", x: 1, y: 1, w: 11, h: 10, tint: "rgba(30, 45, 70, 0.25)", cam: "CAM 1 - BEDROOM" },
     living: { label: "LIVING ROOM", x: 13, y: 1, w: 11, h: 10, tint: "rgba(70, 50, 20, 0.15)", cam: "CAM 2 - LIVING ROOM" },
     office: { label: "OFFICE", x: 25, y: 1, w: 16, h: 10, tint: "rgba(40, 60, 45, 0.15)", cam: "CAM 3 - OFFICE" },
-    hallway: { label: "HALLWAY", x: 1, y: 12, w: 40, h: 3, tint: "rgba(20, 20, 25, 0.10)", cam: "CAM 4 - HALLWAY" },
+    hallway: { label: "HALLWAY", x: 1, y: 12, w: 52, h: 3, tint: "rgba(20, 20, 25, 0.10)", cam: "CAM 4 - HALLWAY" },
     confession: { label: "CONFESSION ROOM", x: 1, y: 16, w: 8, h: 10, tint: "rgba(10, 10, 15, 0.65)", cam: "CAM 5 - CONFESSION" },
     kitchen: { label: "KITCHEN", x: 10, y: 16, w: 13, h: 10, tint: "rgba(60, 50, 30, 0.15)", cam: "CAM 6 - KITCHEN" },
     gameroom: { label: "GAME ROOM", x: 24, y: 16, w: 11, h: 10, tint: "rgba(70, 30, 60, 0.15)", cam: "CAM 7 - GAME ROOM" },
     gym: { label: "GARDEN & GYM", x: 35, y: 16, w: 6, h: 10, tint: "rgba(25, 55, 35, 0.15)", cam: "CAM 8 - GYM" },
+    hoh: { label: "HEAD OF HOUSE", x: 42, y: 1, w: 11, h: 10, tint: "rgba(90, 40, 30, 0.15)", cam: "CAM 9 - HOH ROOM" },
+    activity: { label: "ACTIVITY AREA", x: 42, y: 16, w: 11, h: 10, tint: "rgba(30, 60, 90, 0.15)", cam: "CAM 10 - ACTIVITY AREA" },
+    pool: { label: "POOL", x: 1, y: 27, w: 24, h: 8, tint: "rgba(20, 60, 90, 0.10)", cam: "CAM 11 - POOL" },
+    lanai: { label: "GARDEN", x: 28, y: 27, w: 25, h: 8, tint: "rgba(30, 70, 40, 0.10)", cam: "CAM 12 - GARDEN" },
   },
   props: propsList,
   layers: [
@@ -726,7 +845,28 @@ export const tiledMap = {
   ],
 };
 
+// How long a housemate lingers at a spot, by activity (seconds)
+const LINGER: Record<string, [number, number]> = {
+  sleep: [15, 35], sit: [10, 25], tv: [12, 25], swim: [14, 30], read: [14, 30], pool: [14, 28], arcade: [12, 24],
+};
+
+/** The schedule data the browser loads (public/) and the tests read (config/), derived from the map. */
+export function scheduleSpots() {
+  return pois
+    .filter((p) => !p.id.startsWith("door_"))
+    .map((p) => {
+      const [minSec, maxSec] = LINGER[p.action] ?? [12, 24];
+      return {
+        id: p.id === "confession_seat" ? "confession_chair" : p.id,
+        name: p.name, room: p.room, x: p.x, y: p.y, facing: p.facing, action: p.action,
+        minSec, maxSec, capacity: p.capacity ?? 1, tags: p.tags ?? [],
+      };
+    });
+}
+
 export function generateMapFile(): string {
+  const spots = JSON.stringify(scheduleSpots(), null, 2) + "\n";
+  for (const dir of ["public", "config"]) writeFileSync(join(process.cwd(), dir, "pois.json"), spots, "utf8");
   const targetDir = join(process.cwd(), "public", "map");
   mkdirSync(targetDir, { recursive: true });
   const targetFile = join(targetDir, "house.json");

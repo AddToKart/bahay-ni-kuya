@@ -50,13 +50,13 @@ export class ConsoleApi {
         const data = await res.json();
         this.token = data.token;
         if (this.authStatusEl) {
-          this.authStatusEl.textContent = "🔒 Authenticated";
+          this.authStatusEl.textContent = "Authenticated";
           this.authStatusEl.style.color = "#a7f3d0";
         }
       }
     } catch {
       if (this.authStatusEl) {
-        this.authStatusEl.textContent = "⚠️ Offline";
+        this.authStatusEl.textContent = "Offline";
         this.authStatusEl.style.color = "#fca5a5";
       }
     }

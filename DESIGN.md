@@ -6,13 +6,13 @@ in chrome. One idea per form: the house is the status; the header is the caption
 ## World
 
 A cozy pixel-art house seen from a 3/4 top-down view, drawn flat — think early-90s VGA adventure
-interiors, not neon cyberpunk and not corporate dashboard. The rooms (bedroom, living room, office,
-kitchen, game room, gym and garden, confession room) connect through a hallway; see the diagram in
-`README.md`. `public/map/house.json` is the source of truth for the layout.
+interiors, not neon cyberpunk and not corporate dashboard. The house (bedroom, living room, office,
+Head of House suite, kitchen, game room, gym and garden, activity area, confession room) connects
+through one hallway, with a fenced front yard (pool, garden, gate and street). `public/map/house.json`
+is the source of truth for the layout; `scripts/generate-map.ts` produces it and `pois.json`.
 
-Evening light, warm interior, dusk sky through windows. Furniture is rectilinear, 1px dark
-outlines, no gradients, no blur, no glassmorphism. Pixel grid: integer coordinates, no
-anti-aliased shapes (text and emoji excepted).
+The light follows the viewer's clock: clear by day, a navy wash and stepped lamp pools at night.
+Furniture is rectilinear with 1px dark outlines; no gradients, no blur, no glassmorphism.
 
 ## Palette (tokens; canvas mirrors CSS vars)
 
@@ -39,20 +39,23 @@ marketing layout, "AI slop" sparkle iconography, text baked into background imag
 
 ## Typography
 
-- One family: `ui-monospace, "Cascadia Mono", Consolas, monospace`.
-- Title `Bahay ni Kuya` 18px, 700, letter-spacing .18em, uppercase.
-- Subtitle/caption 12px, `--muted`.
-- Canvas labels: 11px monospace, `--ink`, single line, truncated with `…`.
-- No display fonts, no italics.
+- Body: `"Cascadia Mono", Consolas, ui-monospace, monospace`, 12px.
+- Headings: an original 5x7 bitmap alphabet (`public/modules/ui/pixelfont.ts`), no web fonts.
+- Canvas name tags and bubbles are drawn in screen space so they stay sharp at any zoom.
 
 ## Layout / chrome
 
-The house canvas is the interface. Around it: a header with status and connection state, house
-tabs, and the console panels and dialogs for summoning, tasks, collaboration and confession.
+The house fills the screen. The top bar carries house tabs and status; the sidebar holds the
+housemate roster (click to follow with the camera), the Kuya console and tasks; camera channels
+sit under the house. Panels are flat "wood" with 2px ink borders and offset shadows. Under 920px
+the layout becomes one column.
+
+Controls: drag to pan, wheel or `+`/`-` to zoom, `0`–`9` for camera channels, `G` debug overlay,
+`E` layout editor, `T` demo walk.
 
 ## Motion
 
-- Walk speed 40px/s on a waypoint path: room floor → doorway → corridor → doorway → target
+- Walk speed 85px/s on a waypoint path: room floor → doorway → corridor → doorway → target
   slot. No diagonal wall clipping.
 - Walk bob at 6fps, 2px, snapped to integers; flip sprite by direction.
 - Working: 2px bob + a dotted "…" typing bubble; tool name in a speech bubble for 4s.
@@ -62,7 +65,7 @@ tabs, and the console panels and dialogs for summoning, tasks, collaboration and
 
 ## Components
 
-- Character: pixel sprite with a name label; guests (child sessions) follow their host.
+- Character: pixel sprite with a name tag; in the pool only head and shoulders show; guests (child sessions) follow their host.
 - Speech bubble: cream rect, 1px ink outline, 11px mono text.
 - Disconnected banner: thin amber strip, "server offline — retrying".
 
